@@ -95,6 +95,13 @@
       #pendingTable td[data-c="act"] { order: 8; flex-basis: 100%; }
       #pendingTable td[data-c="act"] > div { gap: 8px; }
       #pendingTable td[data-c="act"] button { flex: 1; min-height: 44px; font-size: 15px; border-radius: 10px; }
+
+      /* 관리자 화면: 좌우로 넘치지 않게 줄바꿈 */
+      #laborTools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      #laborTools > * { min-height: 44px; justify-content: center; }
+      #holidayForm { flex-wrap: wrap; }
+      #holidayForm > * { min-height: 44px; min-width: 0; }
+      #newHolDate { flex: 1 1 100%; }
     }
   </style>
 </head>
@@ -686,7 +693,7 @@
             <h2 class="text-lg font-bold text-slate-900 mt-0.5">노무법인 매월 제출용 근태·연차 정산표</h2>
             <p class="text-xs text-slate-600 mt-1">연차관리 제외 대상(대표이사·임원·약사 등)은 자동 제외되며, 입사기념일 주기별 연차 초기화가 자동 반영됩니다.</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div id="laborTools" class="flex items-center gap-2">
             <select id="laborYear" onchange="renderLaborView()" class="px-3 py-2 rounded-lg border border-amber-300 font-bold bg-white text-sm"></select>
             <select id="laborMonth" onchange="renderLaborView()" class="px-3 py-2 rounded-lg border border-amber-300 font-bold bg-white text-sm">
               <option value="1">1월</option><option value="2">2월</option><option value="3">3월</option>
@@ -867,7 +874,7 @@
               </button>
             </div>
 
-            <form onsubmit="addHoliday(event)" class="flex gap-2 text-xs">
+            <form id="holidayForm" onsubmit="addHoliday(event)" class="flex gap-2 text-xs">
               <input type="date" id="newHolDate" required class="px-2.5 py-1.5 border border-slate-300 rounded-lg" />
               <input type="text" id="newHolName" required placeholder="공휴일명 (예: 추석, 대체공휴일)" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg" />
               <button type="submit" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg whitespace-nowrap">추가</button>

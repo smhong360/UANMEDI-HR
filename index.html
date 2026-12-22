@@ -301,7 +301,7 @@
           <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
               <div class="text-xs text-slate-500 font-medium">오늘 날짜</div>
-              <div class="text-base font-bold text-slate-800 mt-1" id="kpiTodayDate">2026-10-21 (수)</div>
+              <div class="text-base font-bold text-slate-800 mt-1" id="kpiTodayDate">-</div>
               <div class="text-xs text-emerald-600 mt-2 font-medium" id="kpiActiveCount">재직 인원 13명</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
@@ -1382,15 +1382,34 @@
     const YEAR_START = 2024;
     const YEAR_END = 2035;
     // 접속(신청) 시점의 실제 오늘 날짜 기준 (고정값 사용 금지)
-    const TODAY_STR = (() => {
+    function getTodayStr() {
       const n = new Date();
       let y = n.getFullYear();
       if (y < YEAR_START) y = YEAR_START;
       if (y > YEAR_END) y = YEAR_END;
       return `${y}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
-    })();
-    const TODAY_YEAR = Number(TODAY_STR.slice(0, 4));
-    const TODAY_MONTH = Number(TODAY_STR.slice(5, 7));
+    }
+    let TODAY_STR = getTodayStr();
+    let TODAY_YEAR = Number(TODAY_STR.slice(0, 4));
+    let TODAY_MONTH = Number(TODAY_STR.slice(5, 7));
+
+    // [오늘 날짜] 캘린더 화면의 '오늘 날짜' 카드 표시
+    function renderTodayCard() {
+      const [y, m, d] = TODAY_STR.split("-").map(Number);
+      document.getElementById("kpiTodayDate").textContent = `${TODAY_STR} (${"일월화수목금토"[new Date(y, m - 1, d).getDay()]})`;
+    }
+
+    // 화면을 켜 둔 채 자정이 지나면 오늘 날짜를 새로 맞춤
+    function checkTodayChanged() {
+      const now = getTodayStr();
+      if (now === TODAY_STR) return;
+      const directDate = document.getElementById("reqDirectDateInput");
+      if (directDate && directDate.value === TODAY_STR) directDate.value = now;
+      TODAY_STR = now;
+      TODAY_YEAR = Number(now.slice(0, 4));
+      TODAY_MONTH = Number(now.slice(5, 7));
+      refreshAllViews();
+    }
 
     // 조직은행 계정 내 유안메디 HR 전용 Firebase 설정
     const firebaseConfig = {
@@ -1532,7 +1551,8 @@
       // 월 선택 기본값도 오늘 기준 월로 설정
       ["calMonth", "dashQuickMonth", "laborMonth", "historyFilterMonth"].forEach(id => {
         const el = document.getElementById(id);
-        if (el && Array.from(el.options).some(o => o.value === String(TODAY_MONTH))) el.value = String(TODAY_MONTH);
+        const opt = el && Array.from(el.options).find(o => Number(o.value) === TODAY_MONTH); // "1"과 "01" 표기 모두 맞춤
+        if (opt) el.value = opt.value;
       });
       const bd = document.getElementById("bdayHighlightMonth");
       if (bd) bd.value = String(TODAY_MONTH).padStart(2, "0");
@@ -4016,6 +4036,7 @@
     }
 
     function refreshAllViews() {
+      renderTodayCard();
       updateAdminUI();
       renderMyInfoBanner();
       renderCalendarView();
@@ -4032,6 +4053,8 @@
       loadLocalBackup(); // [보안] 예전 버전이 PC에 남긴 개인정보 삭제
       populateYearSelects();
       applySidebarState();
+      setInterval(checkTodayChanged, 60000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) checkTodayChanged(); });
       mobileMQ.addEventListener("change", () => { // 화면 회전·창 크기 변경 시 메뉴 상태 맞춤
         state.sidebarOpen = !isMobileView();
         applySidebarState();

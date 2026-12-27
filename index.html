@@ -640,7 +640,7 @@
         </div>
       </section>
 
-      <!-- 5. 임직원 비상연락망 (주소는 관리자만 표시 / 비고는 분리) -->
+      <!-- 5. 임직원 비상연락망 (주소는 전 직원 공유 / 퇴사자 주소는 관리자만) -->
       <section id="view-contacts" class="hidden space-y-5">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -654,7 +654,7 @@
               <input type="checkbox" id="contactShowResigned" onchange="renderContactsView()" class="rounded text-blue-600" />
               <span>퇴사자 포함</span>
             </label>
-            <input type="text" id="contactSearchInput" oninput="renderContactsView()" placeholder="이름, 부서, 연락처, 비고 검색..." class="text-xs px-3 py-2 border border-slate-300 rounded-lg w-52" />
+            <input type="text" id="contactSearchInput" oninput="renderContactsView()" placeholder="이름, 부서, 연락처, 주소 검색..." class="text-xs px-3 py-2 border border-slate-300 rounded-lg w-52" />
             <button onclick="openContactModal(-1)" class="admin-col hidden px-3.5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold rounded-lg shadow-xs">
               <i class="fa-solid fa-plus mr-1"></i>연락처 추가
             </button>
@@ -674,7 +674,7 @@
                   <th class="py-3 px-4">연락처</th>
                   <th class="py-3 px-4">생년월일</th>
                   <th class="py-3 px-4">입사일자</th>
-                  <th class="py-3 px-4 admin-col hidden"><i class="fa-solid fa-lock text-amber-400 mr-1 text-[10px]"></i>주소 (관리자 전용)</th>
+                  <th class="py-3 px-4">주소</th>
                   <th class="py-3 px-4">비고</th>
                   <th class="py-3 px-4 text-center admin-col hidden">관리</th>
                 </tr>
@@ -1108,7 +1108,7 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">주소 (관리자만 조회)</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">주소 (비상연락망에서 전 직원 조회)</label>
             <input type="text" id="editEmpAddr" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white" />
           </div>
           <div>
@@ -1267,7 +1267,7 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">자택 주소 (관리자 전용 열람)</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">자택 주소 (전 직원 조회)</label>
           <input type="text" id="editContactAddr" placeholder="주소 입력" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
         </div>
         <div>
@@ -1871,7 +1871,7 @@
         `;
         adminSidebar.classList.remove("hidden");
         sbRoleBadge.innerHTML = `<span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px]">👑 관리자</span>`;
-        sbRoleDesc.textContent = "지정 관리자 계정으로 접속 중입니다. 휴가 결재 승인/반려, 노무법인 정산, 근로계약 갱신 관리, 직원 주소 열람 및 인사 설정 권한이 활성화되어 있습니다.";
+        sbRoleDesc.textContent = "지정 관리자 계정으로 접속 중입니다. 휴가 결재 승인/반려, 노무법인 정산, 근로계약 갱신 관리 및 인사 설정 권한이 활성화되어 있습니다.";
         if (hint) hint.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-crown mr-1 text-amber-500"></i>지정 관리자 권한(${emp.name}): 결재 승인/반려 및 전 직원 대리신청이 가능합니다.</span>`;
         document.querySelectorAll(".admin-col").forEach(el => el.classList.remove("hidden"));
       } else {
@@ -1882,7 +1882,7 @@
         `;
         adminSidebar.classList.add("hidden");
         sbRoleBadge.innerHTML = `<span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold text-[10px]">일반 직원</span>`;
-        sbRoleDesc.textContent = "일반 직원 계정으로 접속 중입니다. 본인 연차 신청 및 전체 근태 열람이 가능하며, 개인 주소 등 민감 정보는 숨김 처리됩니다.";
+        sbRoleDesc.textContent = "일반 직원 계정으로 접속 중입니다. 본인 연차 신청 및 전체 근태·비상연락망(주소 포함) 열람이 가능합니다.";
         if (hint) hint.innerHTML = `<span class="text-slate-500"><i class="fa-solid fa-lock mr-1"></i>결재 승인/반려는 <strong>지정 관리자(팀장/임원)</strong> 계정 로그인 시 활성화됩니다.</span>`;
         document.querySelectorAll(".admin-col").forEach(el => el.classList.add("hidden"));
       }
@@ -3181,7 +3181,11 @@
       renderWelfareView();
     }
 
-    // 5. 임직원 비상연락망: 주소는 관리자만 볼 수 있도록 분리, 비고는 별도 열로 분리!
+    // 5. 임직원 비상연락망: 주소는 전 직원에게 공유, 단 퇴사자 주소는 관리자만 조회
+    function visibleContactAddress(c) {
+      return (state.isAdmin || !c.resignDate) ? (c.address || "") : "";
+    }
+
     function renderContactsView() {
       const q = (document.getElementById("contactSearchInput").value || "").trim().toLowerCase();
       const showResigned = document.getElementById("contactShowResigned").checked;
@@ -3195,7 +3199,7 @@
             (c.phone || "").toLowerCase().includes(q) ||
             (c.role || "").toLowerCase().includes(q) ||
             (c.note || "").toLowerCase().includes(q) ||
-            (state.isAdmin && (c.address || "").toLowerCase().includes(q))
+            visibleContactAddress(c).toLowerCase().includes(q)
           )
         );
 
@@ -3213,7 +3217,7 @@
           <td class="py-3 px-4 font-mono font-semibold text-blue-600">${c.phone || '-'}</td>
           <td class="py-3 px-4 font-mono text-xs">${c.birth || '-'}</td>
           <td class="py-3 px-4 font-mono text-xs">${c.joinDate || '-'}</td>
-          <td class="py-3 px-4 text-xs text-slate-600 admin-col ${state.isAdmin ? '' : 'hidden'}">${c.address || '-'}</td>
+          <td class="py-3 px-4 text-xs text-slate-600 allow-wrap min-w-[14rem]">${visibleContactAddress(c) || '-'}</td>
           <td class="py-3 px-4 text-xs">
             ${c.note ? `<span class="px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700 font-medium">${c.note}</span>` : '<span class="text-slate-400">-</span>'}
           </td>

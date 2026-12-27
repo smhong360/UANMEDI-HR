@@ -96,6 +96,32 @@
       #pendingTable td[data-c="act"] > div { gap: 8px; }
       #pendingTable td[data-c="act"] button { flex: 1; min-height: 44px; font-size: 15px; border-radius: 10px; }
 
+      /* 비상연락망: 표 대신 한 사람씩 카드 */
+      #contactsCard { background: transparent; border: 0; box-shadow: none; border-radius: 0; }
+      #contactsTable, #contactsTableBody { display: block; }
+      #contactsTable thead { display: none; }
+      #contactsTable tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 16px; margin-bottom: 12px; font-size: 15px; }
+      #contactsTable tr.is-resigned { background: #f1f5f9; }
+      #contactsTable td:not(.hidden) { display: block; padding: 0; text-align: left; font-size: 15px; white-space: normal !important; }
+      #contactsTable td[data-c="name"] { order: 1; font-size: 18px; }
+      #contactsTable td[data-c="dept"] { order: 2; color: #475569; }
+      #contactsTable td[data-c="role"] { order: 3; color: #475569; }
+      #contactsTable td[data-c="id"] { order: 4; margin-left: auto; font-size: 13px; }
+      #contactsTable td[data-c="phone"], #contactsTable td[data-c="address"], #contactsTable td[data-c="birth"],
+      #contactsTable td[data-c="join"], #contactsTable td[data-c="note"] { display: flex; align-items: baseline; gap: 12px; flex-basis: 100%; line-height: 1.55; color: #0f172a; font-family: inherit; }
+      #contactsTable td[data-label]::before { content: attr(data-label); flex: 0 0 56px; font-size: 13px; font-weight: 400; color: #64748b; }
+      #contactsTable td[data-c="phone"] { order: 5; margin-top: 6px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
+      #contactsTable td[data-c="phone"] a { align-items: center; min-height: 44px; font-size: 17px; color: #1d4ed8; }
+      #contactsTable td[data-c="address"] { order: 6; font-size: 16px; font-weight: 500; }
+      #contactsTable td[data-c="birth"] { order: 7; }
+      #contactsTable td[data-c="join"] { order: 8; }
+      #contactsTable td[data-c="note"] { order: 9; }
+      #contactsTable td[data-c="move"] { order: 10; }
+      #contactsTable td[data-c="act"] { order: 11; margin-left: auto; }
+      #contactsTable td[data-c="move"] button { min-width: 44px; min-height: 44px; }
+      #contactsTable td[data-c="act"] button { min-width: 64px; min-height: 44px; font-size: 14px; }
+      #contactSearchInput { width: 100%; min-height: 44px; }
+
       /* 관리자 화면: 좌우로 넘치지 않게 줄바꿈 */
       #laborTools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
       #laborTools > * { min-height: 44px; justify-content: center; }
@@ -661,9 +687,9 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div id="contactsCard" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="overflow-x-auto custom-scrollbar">
-            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <table id="contactsTable" class="w-full text-xs sm:text-sm text-left border-collapse">
               <thead class="bg-slate-800 text-white text-xs">
                 <tr>
                   <th class="py-3 px-3 text-center w-16">위치</th>
@@ -3205,23 +3231,23 @@
 
       const tbody = document.getElementById("contactsTableBody");
       tbody.innerHTML = filtered.map(c => `
-        <tr class="hover:bg-slate-50 ${c.resignDate ? 'bg-slate-100 text-slate-400 line-through' : ''}">
-          <td class="py-2.5 px-3 text-center">
+        <tr class="hover:bg-slate-50 ${c.resignDate ? 'bg-slate-100 text-slate-400 line-through is-resigned' : ''}">
+          <td data-c="move" class="${state.isAdmin ? '' : 'm-hide'} py-2.5 px-3 text-center">
             <button onclick="moveContactOrder(${c.realIdx}, -1)" class="text-slate-400 hover:text-blue-600 px-0.5">▲</button>
             <button onclick="moveContactOrder(${c.realIdx}, 1)" class="text-slate-400 hover:text-blue-600 px-0.5">▼</button>
           </td>
-          <td class="py-3 px-4 font-mono text-xs text-slate-500">${c.id}</td>
-          <td class="py-3 px-4 font-bold text-slate-900">${c.name}</td>
-          <td class="py-3 px-4">${c.dept || '-'}</td>
-          <td class="py-3 px-4">${c.role || '-'}</td>
-          <td class="py-3 px-4 font-mono font-semibold text-blue-600">${c.phone || '-'}</td>
-          <td class="py-3 px-4 font-mono text-xs">${c.birth || '-'}</td>
-          <td class="py-3 px-4 font-mono text-xs">${c.joinDate || '-'}</td>
-          <td class="py-3 px-4 text-xs text-slate-600 allow-wrap min-w-[14rem]">${visibleContactAddress(c) || '-'}</td>
-          <td class="py-3 px-4 text-xs">
+          <td data-c="id" class="py-3 px-4 font-mono text-xs text-slate-500">${c.id}</td>
+          <td data-c="name" class="py-3 px-4 font-bold text-slate-900">${c.name}</td>
+          <td data-c="dept" class="py-3 px-4">${c.dept || '-'}</td>
+          <td data-c="role" class="py-3 px-4">${c.role || '-'}</td>
+          <td data-c="phone" data-label="연락처" class="py-3 px-4 font-mono font-semibold text-blue-600"><span class="m-hide">${c.phone || '-'}</span>${c.phone ? `<a href="tel:${c.phone.replace(/[^0-9+]/g, "")}" class="m-only">${c.phone}</a>` : '<span class="m-only">-</span>'}</td>
+          <td data-c="birth" data-label="생년월일" class="py-3 px-4 font-mono text-xs">${c.birth || '-'}</td>
+          <td data-c="join" data-label="입사일자" class="py-3 px-4 font-mono text-xs">${c.joinDate || '-'}</td>
+          <td data-c="address" data-label="주소" class="py-3 px-4 text-sm text-slate-800 allow-wrap min-w-[12rem]">${visibleContactAddress(c) || '-'}</td>
+          <td data-c="note" data-label="비고" class="${c.note ? '' : 'm-hide'} py-3 px-4 text-xs">
             ${c.note ? `<span class="px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700 font-medium">${c.note}</span>` : '<span class="text-slate-400">-</span>'}
           </td>
-          <td class="py-3 px-4 text-center admin-col ${state.isAdmin ? '' : 'hidden'}">
+          <td data-c="act" class="py-3 px-4 text-center admin-col ${state.isAdmin ? '' : 'hidden'}">
             <button onclick="openContactModal(${c.realIdx})" class="px-2 py-1 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 rounded text-xs font-semibold mr-1">수정</button>
             <button onclick="deleteContact(${c.realIdx})" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded text-xs font-semibold">삭제</button>
           </td>

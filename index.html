@@ -121,6 +121,12 @@
       #contactsTable td[data-c="move"] button { min-width: 44px; min-height: 44px; }
       #contactsTable td[data-c="act"] button { min-width: 64px; min-height: 44px; font-size: 14px; }
       #contactSearchInput { width: 100%; min-height: 44px; }
+      #contactsTable tr.contact-group { background: transparent; border: 0; border-radius: 0; padding: 8px 4px 0; margin-bottom: 8px; }
+      #contactsTable tr.contact-group td { font-size: 16px; }
+      #contactTools, #contactSortTabs { width: 100%; }
+      #contactSortTabs button { flex: 1; min-height: 44px; padding: 0 4px; font-size: 14px; }
+      #contactTools > button, #contactTools > label { min-height: 44px; }
+      #contactSortModal .sort-btn { min-width: 44px; min-height: 44px; }
 
       /* 관리자 화면: 좌우로 넘치지 않게 줄바꿈 */
       #laborTools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
@@ -674,8 +680,16 @@
             <h2 class="text-lg font-bold text-slate-800 mt-0.5">유안메디 임직원 비상연락망 및 법인 정보</h2>
             <p class="text-xs text-slate-500 mt-1">본사 주소: 경기도 하남시 덕풍로 65번길 22, 3층 | TEL: 031-795-5444 | FAX: 031-794-7444 | E-mail: uanmedi@naver.com</p>
           </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <button onclick="sortContacts('id')" class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-blue-100 text-xs font-semibold">사번순 정렬</button>
+          <div id="contactTools" class="flex items-center gap-2 flex-wrap">
+            <div id="contactSortTabs" class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+              <button type="button" data-sort="rank" onclick="setContactSort('rank')" class="px-2.5 py-1.5 rounded-md">직급순</button>
+              <button type="button" data-sort="dept" onclick="setContactSort('dept')" class="px-2.5 py-1.5 rounded-md">팀별</button>
+              <button type="button" data-sort="id" onclick="setContactSort('id')" class="px-2.5 py-1.5 rounded-md">사번순</button>
+              <button type="button" data-sort="manual" onclick="setContactSort('manual')" class="px-2.5 py-1.5 rounded-md">직접 지정</button>
+            </div>
+            <button type="button" onclick="openContactSortModal()" class="admin-col hidden px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold text-slate-700">
+              <i class="fa-solid fa-gear mr-1"></i>정렬 설정
+            </button>
             <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-2.5 py-2 rounded-lg cursor-pointer">
               <input type="checkbox" id="contactShowResigned" onchange="renderContactsView()" class="rounded text-blue-600" />
               <span>퇴사자 포함</span>
@@ -692,7 +706,7 @@
             <table id="contactsTable" class="w-full text-xs sm:text-sm text-left border-collapse">
               <thead class="bg-slate-800 text-white text-xs">
                 <tr>
-                  <th class="py-3 px-3 text-center w-16">위치</th>
+                  <th id="contactMoveTh" class="py-3 px-3 text-center w-16 hidden">위치</th>
                   <th class="py-3 px-4">구분/사번</th>
                   <th class="py-3 px-4">성함</th>
                   <th class="py-3 px-4">부서</th>
@@ -1308,6 +1322,43 @@
     </div>
   </div>
 
+  <!-- 비상연락망 정렬 설정 (관리자) -->
+  <div id="contactSortModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-5 sm:p-6 flex flex-col gap-4 max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-800">비상연락망 정렬 설정</h3>
+        <button type="button" onclick="closeContactSortModal()" class="text-slate-400 hover:text-slate-600 p-2" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-5 text-sm">
+        <div>
+          <div class="flex items-center justify-between">
+            <p class="font-bold text-slate-800">직급 순서</p>
+            <button type="button" onclick="document.getElementById('contactDeptBox').scrollIntoView({ behavior: 'smooth' })" class="m-only items-center px-2 min-h-[44px] text-sm font-semibold text-blue-700">팀 순서로 ↓</button>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5 mb-2">위에 있는 직급이 먼저 나옵니다.</p>
+          <div id="contactRankList" class="space-y-1.5"></div>
+          <div class="flex gap-2 mt-2">
+            <input type="text" id="contactRankNew" placeholder="직급 추가 (예: 사원)" onkeydown="if(event.key==='Enter'){event.preventDefault();addContactRank();}" class="flex-1 min-w-0 px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            <button type="button" onclick="addContactRank()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-bold text-slate-700">추가</button>
+          </div>
+          <p id="contactRankMissing" class="text-xs text-amber-700 mt-2"></p>
+        </div>
+        <div id="contactDeptBox">
+          <p class="font-bold text-slate-800">팀 순서</p>
+          <p class="text-xs text-slate-500 mt-0.5 mb-2">[팀별] 보기에서 팀이 나오는 순서입니다. 팀 안에서는 직급순입니다.</p>
+          <div id="contactDeptList" class="space-y-1.5"></div>
+        </div>
+      </div>
+      <div class="flex justify-between gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="resetContactSortDraft()" class="px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100 text-xs font-semibold">기본값으로</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeContactSortModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-xs font-semibold">취소</button>
+          <button type="button" onclick="saveContactSortModal()" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold">저장하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 8. Personal Leave History Modal -->
   <div id="empHistoryModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 space-y-4">
@@ -1519,6 +1570,9 @@
       leaveTypes: JSON.parse(JSON.stringify(INITIAL_LEAVE_TYPES)),
       contracts: [],              // [근로계약] 직원별 근로계약 정보
       contractAlertDays: 30,      // [근로계약] 종료 며칠 전부터 알릴지
+      contactSort: "rank",        // [비상연락망] 보기 방식: rank | dept | id | manual
+      contactRankOrder: null,     // [비상연락망] 관리자가 저장한 직급 순서 (없으면 기본값)
+      contactDeptOrder: null,     // [비상연락망] 관리자가 저장한 팀 순서 (없으면 직급 높은 팀부터)
       contractAlertShown: false,  // [근로계약] 로그인 알림을 이미 띄웠는지
       currentUser: "",
       isAdmin: false,
@@ -1625,6 +1679,12 @@
           state.contracts = normalizeFirebaseArray(val.contracts, []).map(c => ({ ...c, history: normalizeFirebaseArray(c.history, []) }));
           const savedAlertDays = Number(val.contractSettings && val.contractSettings.alertDays);
           state.contractAlertDays = savedAlertDays > 0 ? savedAlertDays : 30;
+          // [비상연락망] 정렬 설정 불러오기
+          const savedSort = val.contactSettings || {};
+          const savedRanks = normalizeFirebaseArray(savedSort.rankOrder, []);
+          const savedDepts = normalizeFirebaseArray(savedSort.deptOrder, []);
+          state.contactRankOrder = savedRanks.length ? savedRanks : null;
+          state.contactDeptOrder = savedDepts.length ? savedDepts : null;
           state.isCloudSynced = true;
           if (badge) {
             badge.textContent = "실시간 연동됨";
@@ -1692,6 +1752,10 @@
         contracts: JSON.parse(JSON.stringify(state.contracts)),           // [근로계약]
         contractSettings: { alertDays: Number(state.contractAlertDays) || 30 } // [근로계약]
       };
+      // [비상연락망] 관리자가 정렬 설정을 저장한 경우에만 함께 저장
+      if (state.contactRankOrder || state.contactDeptOrder) {
+        payload.contactSettings = { rankOrder: state.contactRankOrder || [], deptOrder: state.contactDeptOrder || [] };
+      }
       dbRef.set(payload).catch(err => {
         console.error("Firebase 쓰기 오류:", err);
         alert("저장에 실패했습니다. (권한 없음 또는 네트워크 오류)\n새로고침 후 다시 시도하고, 계속되면 관리자에게 문의하세요.");
@@ -2232,11 +2296,121 @@
       document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
     }
 
-    function sortContacts(criteria) {
-      if (criteria === "id") {
-        state.contacts.sort((a, b) => a.id.localeCompare(b.id, "ko", { numeric: true }));
-      }
+    // [비상연락망] 정렬: 직급순(기본) / 팀별 / 사번순 / 직접 지정
+    const DEFAULT_CONTACT_RANKS = ["대표", "부대표", "이사", "약사", "팀장", "과장", "대리", "주임"];
+    let contactSortDraft = null; // 정렬 설정 창에서 편집 중인 순서
+
+    function contactRankIndex(role, ranks = state.contactRankOrder || DEFAULT_CONTACT_RANKS) {
+      const text = String(role || "").replace(/\s+/g, "");
+      const exact = ranks.indexOf(text);
+      if (exact >= 0) return exact;
+      // "대표이사", "영업팀장"처럼 직급이 포함된 직함은 가장 길게 일치하는 직급으로 판단
+      let best = -1;
+      ranks.forEach((r, i) => {
+        if (text.includes(r) && (best < 0 || r.length > ranks[best].length)) best = i;
+      });
+      return best >= 0 ? best : ranks.length;
+    }
+
+    function contactDeptName(c) { return String(c.dept || "").trim(); }
+
+    // 저장된 팀 순서 → 나머지는 직급이 높은 사람이 있는 팀부터, 부서 없는 연락처는 맨 뒤
+    function getContactDeptOrder(saved = state.contactDeptOrder, ranks) {
+      const top = new Map();
+      state.contacts.forEach(c => {
+        const d = contactDeptName(c);
+        if (!d) return;
+        const rank = c.resignDate ? Infinity : contactRankIndex(c.role, ranks);
+        top.set(d, Math.min(top.has(d) ? top.get(d) : Infinity, rank));
+      });
+      const listed = (saved || []).filter(d => top.has(d));
+      const rest = [...top.keys()].filter(d => !listed.includes(d)).sort((a, b) => (top.get(a) === top.get(b) ? 0 : top.get(a) - top.get(b)));
+      return [...listed, ...rest];
+    }
+
+    function sortContactList(list) {
+      const mode = state.contactSort;
+      if (mode === "manual") return list;
+      if (mode === "id") return list.sort((a, b) => String(a.id || "").localeCompare(String(b.id || ""), "ko", { numeric: true }));
+      const byRank = (a, b) => (a.resignDate ? 1 : 0) - (b.resignDate ? 1 : 0) || contactRankIndex(a.role) - contactRankIndex(b.role) || a.realIdx - b.realIdx;
+      if (mode === "rank") return list.sort(byRank);
+      const depts = getContactDeptOrder();
+      const deptIdx = c => { const i = depts.indexOf(contactDeptName(c)); return i < 0 ? depts.length : i; };
+      return list.sort((a, b) => deptIdx(a) - deptIdx(b) || byRank(a, b));
+    }
+
+    function setContactSort(mode) {
+      state.contactSort = mode;
+      renderContactsView();
+    }
+
+    function openContactSortModal() {
+      if (!state.isAdmin) return;
+      contactSortDraft = { ranks: [...(state.contactRankOrder || DEFAULT_CONTACT_RANKS)], depts: getContactDeptOrder() };
+      document.getElementById("contactRankNew").value = "";
+      renderContactSortDraft();
+      const modal = document.getElementById("contactSortModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeContactSortModal() {
+      const modal = document.getElementById("contactSortModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      contactSortDraft = null;
+    }
+
+    function renderContactSortDraft() {
+      const row = (key, name, i, len) => `
+        <div class="flex items-center gap-1 pl-3 pr-1 py-1 border border-slate-200 rounded-lg bg-slate-50">
+          <span class="w-5 text-xs text-slate-400">${i + 1}</span>
+          <span class="flex-1 min-w-0 font-semibold text-slate-800">${escapeHtml(name)}</span>
+          <button type="button" onclick="moveContactSortDraft('${key}', ${i}, -1)" ${i === 0 ? "disabled" : ""} class="sort-btn w-8 h-8 rounded text-slate-500 hover:bg-blue-100 disabled:opacity-25" aria-label="위로">▲</button>
+          <button type="button" onclick="moveContactSortDraft('${key}', ${i}, 1)" ${i === len - 1 ? "disabled" : ""} class="sort-btn w-8 h-8 rounded text-slate-500 hover:bg-blue-100 disabled:opacity-25" aria-label="아래로">▼</button>
+          ${key === "ranks" ? `<button type="button" onclick="removeContactRank(${i})" class="sort-btn w-8 h-8 rounded text-rose-500 hover:bg-rose-100" aria-label="빼기"><i class="fa-solid fa-xmark"></i></button>` : ""}
+        </div>`;
+      const { ranks, depts } = contactSortDraft;
+      document.getElementById("contactRankList").innerHTML = ranks.map((n, i) => row("ranks", n, i, ranks.length)).join("");
+      document.getElementById("contactDeptList").innerHTML = depts.map((n, i) => row("depts", n, i, depts.length)).join("") || `<p class="text-xs text-slate-400">등록된 부서가 없습니다.</p>`;
+      const missing = [...new Set(state.contacts.filter(c => !c.resignDate && c.role && contactRankIndex(c.role, ranks) === ranks.length).map(c => c.role))];
+      document.getElementById("contactRankMissing").textContent = missing.length ? `목록에 없어 맨 뒤에 나오는 직함: ${missing.join(", ")}` : "";
+    }
+
+    function moveContactSortDraft(key, i, direction) {
+      const list = contactSortDraft[key];
+      const j = i + direction;
+      if (j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      renderContactSortDraft();
+    }
+
+    function addContactRank() {
+      const input = document.getElementById("contactRankNew");
+      const name = input.value.replace(/\s+/g, "");
+      if (!name) return;
+      if (!contactSortDraft.ranks.includes(name)) contactSortDraft.ranks.push(name);
+      input.value = "";
+      renderContactSortDraft();
+    }
+
+    function removeContactRank(i) {
+      if (contactSortDraft.ranks.length <= 1) return;
+      contactSortDraft.ranks.splice(i, 1);
+      renderContactSortDraft();
+    }
+
+    function resetContactSortDraft() {
+      contactSortDraft = { ranks: [...DEFAULT_CONTACT_RANKS], depts: getContactDeptOrder([], DEFAULT_CONTACT_RANKS) };
+      renderContactSortDraft();
+    }
+
+    function saveContactSortModal() {
+      if (!state.isAdmin || !contactSortDraft) return;
+      state.contactRankOrder = contactSortDraft.ranks;
+      state.contactDeptOrder = contactSortDraft.depts;
       saveState();
+      closeContactSortModal();
       renderContactsView();
     }
 
@@ -3216,7 +3390,15 @@
       const q = (document.getElementById("contactSearchInput").value || "").trim().toLowerCase();
       const showResigned = document.getElementById("contactShowResigned").checked;
 
-      const filtered = state.contacts
+      const manual = state.contactSort === "manual";
+      document.getElementById("contactMoveTh").classList.toggle("hidden", !manual);
+      document.querySelectorAll("#contactSortTabs button").forEach(b => {
+        const on = b.dataset.sort === state.contactSort;
+        b.className = `px-2.5 py-1.5 rounded-md ${on ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-900"}`;
+        b.setAttribute("aria-pressed", on);
+      });
+
+      const filtered = sortContactList(state.contacts
         .map((c, realIdx) => ({ ...c, realIdx }))
         .filter(c =>
           (showResigned || !c.resignDate) && (
@@ -3227,12 +3409,21 @@
             (c.note || "").toLowerCase().includes(q) ||
             visibleContactAddress(c).toLowerCase().includes(q)
           )
-        );
+        ));
+
+      // [팀별] 팀이 바뀌는 자리에 팀 이름과 인원수 표시
+      const groupRow = (c, i) => {
+        if (state.contactSort !== "dept") return "";
+        const dept = contactDeptName(c);
+        if (i > 0 && contactDeptName(filtered[i - 1]) === dept) return "";
+        const count = filtered.filter(x => contactDeptName(x) === dept).length;
+        return `<tr class="contact-group bg-blue-50"><td colspan="11" class="py-2 px-4 font-bold text-blue-900">${escapeHtml(dept || "부서 없음")} <span class="font-normal text-slate-500">${count}명</span></td></tr>`;
+      };
 
       const tbody = document.getElementById("contactsTableBody");
-      tbody.innerHTML = filtered.map(c => `
+      tbody.innerHTML = filtered.map((c, i) => groupRow(c, i) + `
         <tr class="hover:bg-slate-50 ${c.resignDate ? 'bg-slate-100 text-slate-400 line-through is-resigned' : ''}">
-          <td data-c="move" class="${state.isAdmin ? '' : 'm-hide'} py-2.5 px-3 text-center">
+          <td data-c="move" class="${manual ? '' : 'hidden'} ${state.isAdmin ? '' : 'm-hide'} py-2.5 px-3 text-center">
             <button onclick="moveContactOrder(${c.realIdx}, -1)" class="text-slate-400 hover:text-blue-600 px-0.5">▲</button>
             <button onclick="moveContactOrder(${c.realIdx}, 1)" class="text-slate-400 hover:text-blue-600 px-0.5">▼</button>
           </td>

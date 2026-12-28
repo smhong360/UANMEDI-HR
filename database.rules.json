@@ -1,0 +1,36 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "uanmedi_hr_portal": {
+      ".read": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('admin').val() === true"
+    },
+    "uanmedi_hr_v2": {
+      "members": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('admin').val() === true",
+        ".write": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('admin').val() === true",
+        "$key": {
+          ".read": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && auth.token.email === $key + '@uanmedi-hr.firebaseapp.com'"
+        }
+      },
+      "shared": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).exists() && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('partner').val() !== true",
+        ".write": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('admin').val() === true"
+      },
+      "admin": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('admin').val() === true",
+        ".write": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('admin').val() === true"
+      },
+      "partner": {
+        ".read": "(auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('partner').val() === true && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('admin').val() === true)",
+        ".write": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('admin').val() === true"
+      },
+      "leaves": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).exists() && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('partner').val() !== true",
+        "$id": {
+          ".write": "(auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('admin').val() === true && (!newData.exists() || newData.hasChildren(['name','date','type','status']))) || (auth != null && auth.token.email != null && auth.token.email.endsWith('@uanmedi-hr.firebaseapp.com') && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).exists() && root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('partner').val() !== true && ((!data.exists() && newData.exists() && newData.child('name').val() === root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('name').val() && newData.child('status').val() === '승인대기' && newData.child('date').val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.child('type').val().matches(/^[^<>&\"\\']{1,60}$/) && newData.child('id').val().matches(/^[A-Za-z0-9_-]{1,60}$/) && newData.child('days').isNumber() && newData.child('days').val() >= 0 && newData.child('days').val() <= 30 && newData.child('seq').isNumber() && newData.child('dept').isString() && newData.child('dept').val().matches(/^[^<>&\"']{0,60}$/) && newData.child('reason').isString() && newData.child('reason').val().length <= 500) || (data.exists() && !newData.exists() && data.child('name').val() === root.child('uanmedi_hr_v2/members').child(auth.token.email.replace('@uanmedi-hr.firebaseapp.com','')).child('name').val() && data.child('status').val() === '승인대기')))"
+        }
+      }
+    }
+  }
+}

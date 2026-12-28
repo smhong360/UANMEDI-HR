@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>유안메디(UAN MEDI) 통합 근태·인사 포털 (실시간 배포용)</title>
+  <!-- [앱 설치] 스마트폰 홈 화면에 앱처럼 설치하기 위한 설정 -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="유안메디 인사" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <!-- Firebase Realtime Database SDK -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -109,6 +117,9 @@
 
     /* ===== [모바일] 휴대폰 화면 전용 (PC 화면에는 적용되지 않음) ===== */
     .m-only { display: none !important; }
+    /* [권한] 관리자에게만 보이는 편집 도구, 외부 기관(노무법인 등) 계정에 숨기는 화면 */
+    body:not(.is-admin) .admin-only { display: none !important; }
+    body.is-partner .no-partner, body.is-partner .nav-tab:not(#tab-labor), body.is-partner #myInfoBanner { display: none !important; }
     @media (max-width: 767px) {
       .m-only { display: flex !important; }
       .m-hide { display: none !important; }
@@ -263,8 +274,8 @@
           <span class="text-slate-400">로그인 대기중...</span>
         </div>
 
-        <button onclick="openMyPinChangeModal()" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition whitespace-nowrap" title="내 로그인 비밀번호 변경">
-          <i class="fa-solid fa-key mr-1 text-blue-400"></i>내 비번변경
+        <button onclick="openMyPinChangeModal()" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition whitespace-nowrap" title="비밀번호 변경, 카카오 로그인 연결">
+          <i class="fa-solid fa-key mr-1 text-blue-400"></i>로그인 설정
         </button>
 
         <button onclick="logoutAndOpenLoginModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow transition whitespace-nowrap">
@@ -344,11 +355,11 @@
         <!-- Admin Only Section -->
         <div id="adminSidebarSection" class="pt-4 mt-4 border-t border-slate-800 space-y-1 hidden">
           <div class="px-3 py-1.5 text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-            <i class="fa-solid fa-crown"></i>지정 관리자 전용 메뉴
+            <i class="no-partner fa-solid fa-crown"></i><span id="adminSectionLabel">지정 관리자 전용 메뉴</span>
           </div>
           <button onclick="switchTab('labor')" id="tab-labor" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-amber-200 hover:bg-amber-500/20 flex items-center justify-between transition">
             <span class="flex items-center gap-2.5"><i class="fa-solid fa-file-invoice w-4 text-center text-amber-400"></i>노무법인 월별제출</span>
-            <span class="text-[10px] px-1.5 py-0.5 bg-amber-500/20 text-amber-300 rounded">관리자</span>
+            <span class="no-partner text-[10px] px-1.5 py-0.5 bg-amber-500/20 text-amber-300 rounded">관리자</span>
           </button>
           <!-- [근로계약] 신규 메뉴 -->
           <button onclick="switchTab('contract')" id="tab-contract" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-amber-200 hover:bg-amber-500/20 flex items-center justify-between transition">
@@ -364,8 +375,9 @@
 
       <!-- [모바일] 상단에서 옮겨 온 내 계정 메뉴 -->
       <div class="m-only flex-col gap-2 px-3 pt-3 text-sm">
-        <button onclick="toggleLeftSidebar(); openEmpHistoryModal(state.currentUser)" class="w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-clock-rotate-left w-4 mr-2 text-blue-400"></i>내 사용이력</button>
-        <button onclick="toggleLeftSidebar(); openMyPinChangeModal()" class="w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-key w-4 mr-2 text-blue-400"></i>내 비번변경</button>
+        <button onclick="toggleLeftSidebar(); openEmpHistoryModal(state.currentUser)" class="no-partner w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-clock-rotate-left w-4 mr-2 text-blue-400"></i>내 사용이력</button>
+        <button onclick="toggleLeftSidebar(); openMyPinChangeModal()" class="w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-key w-4 mr-2 text-blue-400"></i>로그인 설정</button>
+        <button id="installAppBtn" onclick="toggleLeftSidebar(); installApp()" class="w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-mobile-screen-button w-4 mr-2 text-blue-400"></i>앱으로 설치</button>
         <button onclick="toggleLeftSidebar(); logoutAndOpenLoginModal()" class="w-full px-3.5 py-3 rounded-xl bg-blue-600 text-left font-bold"><i class="fa-solid fa-right-from-bracket w-4 mr-2"></i>계정전환 / 로그아웃</button>
       </div>
 
@@ -449,12 +461,12 @@
 
         <div class="bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div class="flex items-center gap-2.5 flex-wrap">
-            <span class="font-bold text-slate-700"><i class="fa-solid fa-arrow-down-a-z mr-1 text-blue-600"></i>정렬 및 위치변경:</span>
+            <span class="font-bold text-slate-700"><i class="fa-solid fa-arrow-down-a-z mr-1 text-blue-600"></i>정렬:</span>
             <button onclick="sortEmployees('id')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 font-semibold transition">사번순 정렬</button>
             <button onclick="sortEmployees('joinDate')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 font-semibold transition">입사일순</button>
             <button onclick="sortEmployees('dept')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 font-semibold transition">부서순</button>
             <button onclick="sortEmployees('name')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 font-semibold transition">이름순</button>
-            <span class="text-[11px] text-slate-400">※ 각 행 좌측 ▲/▼ 버튼으로 원하는 위치로 자유 이동 가능</span>
+            <span class="admin-only text-[11px] text-slate-400">※ 각 행 좌측 ▲/▼ 버튼으로 원하는 위치로 자유 이동 가능</span>
           </div>
           <div class="flex items-center gap-3 flex-wrap" id="calendarLegendContainer"></div>
         </div>
@@ -516,7 +528,7 @@
             <button onclick="sortEmployees('dept')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 font-semibold">부서순</button>
             <button onclick="sortEmployees('name')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 font-semibold">이름순</button>
           </div>
-          <span class="text-slate-400">💡 행 왼쪽의 <strong>▲ / ▼</strong> 버튼 또는 <strong>드래그(☰)</strong>로 직원 순서를 자유롭게 변경할 수 있습니다.</span>
+          <span class="admin-only text-slate-400">💡 행 왼쪽의 <strong>▲ / ▼</strong> 버튼 또는 <strong>드래그(☰)</strong>로 직원 순서를 자유롭게 변경할 수 있습니다.</span>
         </div>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -524,7 +536,7 @@
             <table class="w-full text-xs sm:text-sm text-left border-collapse">
               <thead class="bg-slate-800 text-white text-xs uppercase">
                 <tr>
-                  <th class="py-3 px-3 text-center">위치</th>
+                  <th class="admin-only py-3 px-3 text-center">위치</th>
                   <th class="py-3 px-3">사번</th>
                   <th class="py-3 px-4">성함</th>
                   <th class="py-3 px-4">부서</th>
@@ -609,7 +621,7 @@
                 <div id="reqTypeBox">
                   <div class="flex items-center justify-between mb-1">
                     <label class="block text-xs font-semibold text-slate-600">휴가 구분</label>
-                    <button type="button" onclick="openLeaveTypeModal()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 underline">
+                    <button type="button" onclick="openLeaveTypeModal()" class="admin-only text-[11px] font-bold text-blue-600 hover:text-blue-800 underline">
                       + 휴가 구분 추가/관리
                     </button>
                   </div>
@@ -778,7 +790,7 @@
               <button type="button" data-sort="rank" onclick="setContactSort('rank')" class="px-2.5 py-1.5 rounded-md">직급순</button>
               <button type="button" data-sort="dept" onclick="setContactSort('dept')" class="px-2.5 py-1.5 rounded-md">팀별</button>
               <button type="button" data-sort="id" onclick="setContactSort('id')" class="px-2.5 py-1.5 rounded-md">사번순</button>
-              <button type="button" data-sort="manual" onclick="setContactSort('manual')" class="px-2.5 py-1.5 rounded-md">직접 지정</button>
+              <button type="button" data-sort="manual" onclick="setContactSort('manual')" class="admin-only px-2.5 py-1.5 rounded-md">직접 지정</button>
             </div>
             <button type="button" onclick="openContactSortModal()" class="admin-col hidden px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold text-slate-700">
               <i class="fa-solid fa-gear mr-1"></i>정렬 설정
@@ -873,7 +885,7 @@
       <section id="view-labor" class="hidden space-y-5">
         <div class="bg-amber-50 border border-amber-200 p-5 rounded-xl flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span class="text-xs font-bold text-amber-700 uppercase"><i class="fa-solid fa-shield-halved mr-1"></i>지정 관리자 전용 리포트</span>
+            <span class="text-xs font-bold text-amber-700 uppercase"><i class="fa-solid fa-shield-halved mr-1"></i>노무 정산 리포트</span>
             <h2 class="text-lg font-bold text-slate-900 mt-0.5">노무법인 매월 제출용 근태·연차 정산표</h2>
             <p class="text-xs text-slate-600 mt-1">연차관리 제외 대상(대표이사·임원·약사 등)은 자동 제외되며, 입사기념일 주기별 연차 초기화가 자동 반영됩니다.</p>
           </div>
@@ -1037,6 +1049,19 @@
                 <tbody id="adminEmpTableBody" class="divide-y divide-slate-200"></tbody>
               </table>
             </div>
+
+            <!-- [외부 기관] 노무법인 등 외부 계정 -->
+            <div class="border-t border-slate-200 pt-4 space-y-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-800">외부 기관 계정 (노무법인 등)</h3>
+                <p class="text-xs text-slate-500 mt-0.5 allow-wrap">[노무법인 월별제출] 화면만 볼 수 있고 수정은 할 수 없습니다. 연락처·주소·생일·휴가 사유·근로계약은 전달되지 않습니다. 아이디와 비밀번호로만 로그인합니다.</p>
+              </div>
+              <form onsubmit="addPartner(event)" class="flex gap-2 text-xs max-w-md">
+                <input type="text" id="newPartnerName" required maxlength="30" placeholder="로그인 아이디로 쓸 기관명" class="flex-1 min-w-0 px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+                <button type="submit" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg whitespace-nowrap">추가</button>
+              </form>
+              <ul id="partnerList" class="space-y-1.5 text-xs"></ul>
+            </div>
           </div>
 
           <div class="lg:col-span-4 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
@@ -1083,7 +1108,23 @@
     </main>
   </div>
 
+  <!-- [로그인 유지] 저장된 로그인을 확인하고 자료를 받는 동안 보이는 화면 -->
+  <div id="bootSplash" class="fixed inset-0 z-[60] bg-slate-900 text-slate-200 flex flex-col items-center justify-center gap-4">
+    <img src="icons/icon-192.png" alt="" class="w-20 h-20 rounded-2xl" />
+    <p class="text-sm font-semibold">인사 자료를 불러오는 중입니다</p>
+  </div>
+
   <!-- ================= MODALS ================= -->
+
+  <!-- [앱 설치] 설치 방법 안내 -->
+  <div id="installModal" role="dialog" aria-modal="true" aria-labelledby="installTitle" onclick="if (event.target === this) closeInstallModal()" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-[55] sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl p-5 space-y-3">
+      <h3 id="installTitle" class="text-lg font-bold text-slate-800">휴대폰에 앱으로 설치하기</h3>
+      <ol id="installSteps" class="list-decimal pl-5 space-y-2 text-sm text-slate-700"></ol>
+      <button type="button" onclick="closeInstallModal()" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold">확인</button>
+    </div>
+  </div>
+
 
   <!-- 1. Personal Account Login Modal -->
   <div id="loginModal" class="fixed inset-0 bg-slate-900/90 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
@@ -1116,15 +1157,30 @@
           <label class="block text-xs font-bold text-slate-700 mb-1">비밀번호</label>
           <input type="password" id="loginPinInput" required autocomplete="current-password" placeholder="비밀번호 (6자리 이상)" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-mono text-center text-base tracking-widest focus:outline-none focus:border-blue-500" />
           <p class="text-[11px] text-slate-500 mt-1 text-center" id="loginPinHintText">
-            * 처음 비밀번호는 관리자에게 안내받으세요. 로그인 후 [내 비번변경]에서 바꿀 수 있습니다.
+            * 처음 비밀번호는 관리자에게 안내받으세요. 로그인 후 [로그인 설정]에서 바꿀 수 있습니다.
           </p>
         </div>
+
+        <!-- [로그인 유지] -->
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" id="keepLoginChk" onchange="applyLoginPersistence()" class="mt-0.5 w-4 h-4 rounded text-blue-600" />
+          <span><b class="text-slate-800">이 기기에서 로그인 유지</b><br><span class="text-[11px] text-slate-500">본인 휴대폰에서만 켜세요. 여러 명이 쓰는 PC에서는 끄면 창을 닫을 때 로그아웃됩니다.</span></span>
+        </label>
 
         <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0038c7] hover:bg-blue-800 text-white font-bold shadow transition">
           <i class="fa-solid fa-right-to-bracket mr-1.5"></i>내 계정으로 로그인
         </button>
-        <p id="loginErrorText" class="text-[11px] text-rose-600 text-center min-h-[1em]"></p>
+        <p id="loginErrorText" role="alert" class="text-xs text-rose-600 text-center min-h-[1em]"></p>
       </form>
+
+      <!-- [카카오 로그인] 직원용. 한 번 연결한 뒤부터 사용 -->
+      <div id="kakaoLoginBox" class="space-y-1.5">
+        <button type="button" onclick="loginWithKakao()" style="background:#FEE500;color:#191919" class="w-full py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" aria-hidden="true"><path fill="#191919" d="M12 3.5C6.8 3.5 2.6 6.8 2.6 10.9c0 2.6 1.7 4.9 4.3 6.2l-.9 3.3c-.1.4.3.6.6.4l3.9-2.6c.5.1 1 .1 1.5.1 5.200 0 9.400-3.300 9.400-7.400S17.200 3.500 12 3.500z"/></svg>카카오 로그인
+        </button>
+        <p class="text-[11px] text-slate-500 text-center">처음에는 이름과 비밀번호로 로그인한 뒤 [로그인 설정]에서 카카오를 연결해 주세요.</p>
+      </div>
+      <button type="button" id="loginInstallBtn" onclick="installApp()" class="hidden w-full py-2 text-xs font-semibold text-blue-700 underline">휴대폰에 앱으로 설치하기</button>
       <details class="text-[11px] text-slate-500 border-t border-slate-100 pt-2">
         <summary class="cursor-pointer select-none">관리자용 · 이름으로 로그인 계정 주소 확인</summary>
         <div class="mt-2 space-y-1.5">
@@ -1156,10 +1212,18 @@
   <div id="myPinModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-800">내 로그인 비밀번호 변경</h3>
+        <h3 class="text-base font-bold text-slate-800">로그인 설정</h3>
         <button onclick="closeMyPinChangeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
+      <div id="kakaoLinkBox" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-bold text-slate-800">카카오 로그인</div>
+          <p id="kakaoLinkStatus" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" id="kakaoLinkBtn" onclick="toggleKakaoLink()" class="shrink-0 px-3 py-2 rounded-lg text-xs font-bold"></button>
+      </div>
       <form onsubmit="saveMyNewPin(event)" class="space-y-3 text-xs sm:text-sm">
+        <h4 class="text-sm font-bold text-slate-800">비밀번호 변경</h4>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">현재 접속 계정</label>
           <input type="text" id="myPinUserDisplay" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg font-bold text-slate-700" />
@@ -1644,7 +1708,11 @@
     };
 
     firebase.initializeApp(firebaseConfig);
-    const dbRef = firebase.database().ref('uanmedi_hr_portal');
+    // [권한 분리] 자료를 누가 볼 수 있는지에 따라 나누어 저장 (서버 규칙: database.rules.json)
+    //   members/{계정}  로그인할 수 있는 사람과 권한    shared  전 직원이 보는 자료
+    //   leaves/{신청}   휴가 신청 한 건씩               admin   관리자만 보는 원본
+    //   partner         노무법인 등 외부 기관용 최소 자료
+    const dbRef = firebase.database().ref('uanmedi_hr_v2');
 
     // ===== [보안] Firebase 로그인 =====
     // 이름 → 로그인용 이메일 자동 변환 (한글 이름을 영문 코드로 바꿈. 직원은 이름만 입력하면 됨)
@@ -1687,19 +1755,26 @@
       state.contacts = [];
       state.birthdays = [];
       state.contracts = []; // [근로계약]
+      state.partners = [];  // [외부 기관]
       state.orgChart = null; // [조직도]
       orgDraft = null;
       state.contractAlertShown = false; // [근로계약]
       state.currentUser = "";
       state.isAdmin = false;
+      state.isPartner = false;
       state.isCloudSynced = false;
+      state.mySort = "";
+      state.selectedDates = [];
     }
 
     function handleAuthChange(user) {
+      stopListening();
       if (user) {
+        // 이름으로 만든 계정만 사용 (연결하지 않은 카카오 계정은 loginWithKakao 에서 안내하고 내보냄)
+        if (!accountKey(user)) { if (!kakaoBusy) auth.signOut(); return; }
+        document.getElementById("bootSplash").classList.remove("hidden");
         loadStateAndListen();
       } else {
-        if (dbListening) { dbRef.off(); dbListening = false; }
         clearPersonalState();
         refreshAllViews();
         openLoginModal();
@@ -1714,6 +1789,9 @@
       welfare: JSON.parse(JSON.stringify(INITIAL_WELFARE)),
       birthdays: JSON.parse(JSON.stringify(INITIAL_BIRTHDAYS)),
       leaveTypes: JSON.parse(JSON.stringify(INITIAL_LEAVE_TYPES)),
+      partners: [],               // [외부 기관] 노무법인 등 외부 계정 이름
+      isPartner: false,           // [외부 기관] 외부 기관 계정으로 접속 중인지
+      mySort: "",                 // 일반 직원이 자기 화면에서만 고른 직원 정렬
       contracts: [],              // [근로계약] 직원별 근로계약 정보
       contractAlertDays: 30,      // [근로계약] 종료 며칠 전부터 알릴지
       contactSort: "rank",        // [비상연락망] 보기 방식: rank | dept | id | manual
@@ -1804,114 +1882,232 @@
       return Object.values(data).filter(Boolean);
     }
 
+    // ===== [권한 분리] 서버 자료 받기 =====
+    let raw = {};            // 서버에서 받은 그대로의 자료 (member, shared, leaves, admin, partner)
+    let lastSaved = null;    // 마지막으로 받은 자료를 저장 형태로 바꾼 것. 바뀐 부분만 저장하려고 비교에 씀
+    let listeners = [];
+    let applyQueued = false;
+
+    // 로그인 계정 → members 아래의 키 (이름으로 만든 계정이 아니면 빈 값)
+    function accountKey(user) {
+      const email = String(user?.email || "").toLowerCase();
+      return email.endsWith("@" + LOGIN_DOMAIN) ? email.slice(0, -LOGIN_DOMAIN.length - 1) : "";
+    }
+    function nameKey(name) { return nameToLoginEmail(name).split("@")[0]; }
+
+    function stopListening() {
+      listeners.forEach(off => off());
+      listeners = [];
+      raw = {};
+      lastSaved = null;
+      dbListening = false;
+    }
+
+    function setCloudBadge(text, color) {
+      const badge = document.getElementById("cloudStatusBadge");
+      badge.textContent = text;
+      badge.className = `m-hide text-xs px-2 py-0.5 rounded-full font-medium border ${{
+        green: "bg-emerald-500/20 text-emerald-300 border-emerald-400/30",
+        rose: "bg-rose-500/20 text-rose-300 border-rose-400/30"
+      }[color]}`;
+    }
+
+    function rejectAccount(message) {
+      stopListening();
+      setCloudBadge("DB 접근 권한 없음", "rose");
+      auth.signOut();
+      alert(message);
+    }
+
+    function listenTo(part) {
+      const ref = dbRef.child(part);
+      const cb = ref.on("value", snap => {
+        raw[part] = snap.val();
+        queueApply();
+      }, err => {
+        console.error("Firebase 읽기 오류:", part, err);
+        if (part === "admin") return; // 관리자 해제 직후. members 변경이 이어서 처리함
+        rejectAccount("인사 데이터에 접근할 권한이 없습니다.\n관리자에게 문의하세요. (계정 등록 또는 DB 규칙 확인)");
+      });
+      listeners.push(() => ref.off("value", cb));
+    }
+
     function loadStateAndListen() {
       if (dbListening) return;
       dbListening = true;
-
-      dbRef.on("value", (snapshot) => {
-        const val = snapshot.val();
-        const badge = document.getElementById("cloudStatusBadge");
-        if (val && val.employees) {
-          state.employees = normalizeFirebaseArray(val.employees, []).map(e => {
-            const { pin, ...rest } = e; // [보안] 예전 PIN 값은 화면에 쓰지 않음
-            return { ...rest, isAdminRole: Boolean(e.isAdminRole), leaveExempt: Boolean(e.leaveExempt), contractExempt: Boolean(e.contractExempt) };
-          });
-          state.leaves = normalizeFirebaseArray(val.leaves, []);
-          state.holidays = normalizeFirebaseArray(val.holidays, INITIAL_HOLIDAYS);
-          state.contacts = normalizeFirebaseArray(val.contacts, []);
-          state.welfare = normalizeFirebaseArray(val.welfare, INITIAL_WELFARE);
-          state.birthdays = normalizeFirebaseArray(val.birthdays, []);
-          state.leaveTypes = normalizeFirebaseArray(val.leaveTypes, INITIAL_LEAVE_TYPES);
-          // [근로계약] 계약 정보 + 알림 기준일 불러오기
-          state.contracts = normalizeFirebaseArray(val.contracts, []).map(c => ({ ...c, history: normalizeFirebaseArray(c.history, []) }));
-          const savedAlertDays = Number(val.contractSettings && val.contractSettings.alertDays);
-          state.contractAlertDays = savedAlertDays > 0 ? savedAlertDays : 30;
-          // [비상연락망] 정렬 설정 불러오기
-          const savedSort = val.contactSettings || {};
-          const savedRanks = normalizeFirebaseArray(savedSort.rankOrder, []);
-          const savedDepts = normalizeFirebaseArray(savedSort.deptOrder, []);
-          state.contactRankOrder = savedRanks.length ? savedRanks : null;
-          state.contactDeptOrder = savedDepts.length ? savedDepts : null;
-          state.orgChart = val.orgChart ? normalizeOrgChart(val.orgChart) : null; // [조직도]
-          state.isCloudSynced = true;
-          if (badge) {
-            badge.textContent = "실시간 연동됨";
-            badge.className = "m-hide text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-medium";
-          }
-        } else {
-          // [안전] DB가 비어 있어도 자동으로 초기값을 덮어쓰지 않음
-          state.isCloudSynced = false;
-          if (badge) {
-            badge.textContent = "DB 데이터 없음";
-            badge.className = "m-hide text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-medium";
-          }
-          alert("서버(DB)에 인사 데이터가 없습니다.\n자동으로 초기화하지 않았습니다. 관리자에게 문의하세요.\n(Firebase 콘솔 > Realtime Database 에서 백업 JSON 가져오기)");
-        }
-
-        // 로그인한 계정 → 직원 찾기 (재직자만)
-        const user = auth.currentUser;
-        const email = String(user?.email || "").toLowerCase();
-        const emp = state.employees.find(e => !e.resignDate && nameToLoginEmail(e.name) === email);
-        if (!emp) {
-          if (state.isCloudSynced) alert("로그인 계정과 일치하는 재직 직원 정보가 없습니다.\n(이름이 바뀌었거나 퇴사 처리된 계정) 관리자에게 문의하세요.");
-          auth.signOut();
+      const ref = dbRef.child("members/" + accountKey(auth.currentUser));
+      let role = "";
+      const cb = ref.on("value", snap => {
+        const member = snap.val();
+        if (!member) {
+          rejectAccount("로그인 계정과 일치하는 재직 직원 정보가 없습니다.\n(이름이 바뀌었거나 퇴사 처리된 계정) 관리자에게 문의하세요.");
           return;
         }
-        const wasLoggedIn = state.currentUser === emp.name;
-        state.currentUser = emp.name;
-        syncAdminStatusByLoggedUser();
-        closeLoginModal();
-        if (!state.isAdmin) {
-          // 관리자 권한이 없으면 관리자 전용 화면에서 캘린더로 이동
-          const curLab = !document.getElementById("view-labor").classList.contains("hidden");
-          const curAdm = !document.getElementById("view-adminEmp").classList.contains("hidden");
-          const curCon = !document.getElementById("view-contract").classList.contains("hidden"); // [근로계약]
-          if (curLab || curAdm || curCon) switchTab("calendar");
+        const newRole = member.partner ? "partner" : member.admin ? "admin" : "staff";
+        if (role && role !== newRole) { // 접속 중에 권한이 바뀌면 새 권한에 맞는 자료만 다시 받음
+          stopListening();
+          clearPersonalState();
+          loadStateAndListen();
+          return;
         }
-        refreshAllViews();
-        if (!wasLoggedIn) notifyContractAlertsOnce(); // [근로계약] 관리자 로그인 시 1회 알림
-      }, (error) => {
-        console.error("Firebase 읽기 오류:", error);
-        dbListening = false;
-        const badge = document.getElementById("cloudStatusBadge");
-        if (badge) {
-          badge.textContent = "DB 접근 권한 없음";
-          badge.className = "m-hide text-xs px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30 font-medium";
-        }
-        alert("인사 데이터에 접근할 권한이 없습니다.\n관리자에게 문의하세요. (계정 등록 또는 DB 규칙 확인)");
-        auth.signOut();
+        role = newRole;
+        const first = !raw.member;
+        raw.member = member;
+        if (first) (role === "partner" ? ["partner"] : role === "admin" ? ["shared", "leaves", "admin"] : ["shared", "leaves"]).forEach(listenTo);
+        else queueApply();
+      }, err => {
+        console.error("Firebase 읽기 오류: members", err);
+        rejectAccount("인사 데이터에 접근할 권한이 없습니다.\n관리자에게 문의하세요. (계정 등록 또는 DB 규칙 확인)");
       });
+      listeners.push(() => ref.off("value", cb));
     }
 
+    // 한 번의 저장이 여러 묶음에 걸쳐 도착해도 화면은 한 번만 갱신
+    function queueApply() {
+      if (applyQueued) return;
+      applyQueued = true;
+      Promise.resolve().then(() => { applyQueued = false; applyServerData(); });
+    }
+
+    function applyServerData() {
+      const m = raw.member;
+      if (!m || !dbListening) return;
+      const need = m.partner ? ["partner"] : m.admin ? ["shared", "leaves", "admin"] : ["shared", "leaves"];
+      if (need.some(k => raw[k] === undefined)) return;
+
+      const src = m.partner ? (raw.partner || {}) : { ...(raw.shared || {}), ...(m.admin ? (raw.admin || {}) : {}), leaves: raw.leaves };
+      const val = JSON.parse(JSON.stringify(src));
+      state.employees = normalizeFirebaseArray(val.employees, []).map(e => {
+        const { pin, ...rest } = e; // [보안] 예전 PIN 값은 화면에 쓰지 않음
+        return { ...rest, isAdminRole: Boolean(e.isAdminRole), leaveExempt: Boolean(e.leaveExempt), contractExempt: Boolean(e.contractExempt) };
+      });
+      state.leaves = Object.entries(val.leaves || {})
+        .map(([key, l]) => ({ ...l, key }))
+        .sort((a, b) => (b.seq || 0) - (a.seq || 0)); // 최근 신청이 위로
+      state.holidays = normalizeFirebaseArray(val.holidays, INITIAL_HOLIDAYS);
+      state.contacts = normalizeFirebaseArray(val.contacts, []);
+      state.welfare = normalizeFirebaseArray(val.welfare, INITIAL_WELFARE);
+      state.birthdays = normalizeFirebaseArray(val.birthdays, []);
+      state.leaveTypes = normalizeFirebaseArray(val.leaveTypes, INITIAL_LEAVE_TYPES);
+      state.partners = normalizeFirebaseArray(val.partners, []);
+      // [근로계약] 계약 정보 + 알림 기준일 불러오기
+      state.contracts = normalizeFirebaseArray(val.contracts, []).map(c => ({ ...c, history: normalizeFirebaseArray(c.history, []) }));
+      const savedAlertDays = Number(val.contractSettings && val.contractSettings.alertDays);
+      state.contractAlertDays = savedAlertDays > 0 ? savedAlertDays : 30;
+      // [비상연락망] 정렬 설정 불러오기
+      const savedSort = val.contactSettings || {};
+      const savedRanks = normalizeFirebaseArray(savedSort.rankOrder, []);
+      const savedDepts = normalizeFirebaseArray(savedSort.deptOrder, []);
+      state.contactRankOrder = savedRanks.length ? savedRanks : null;
+      state.contactDeptOrder = savedDepts.length ? savedDepts : null;
+      state.orgChart = val.orgChart ? normalizeOrgChart(val.orgChart) : null; // [조직도]
+
+      if (!state.employees.length) {
+        rejectAccount("서버(DB)에 인사 데이터가 없습니다.\n자동으로 초기화하지 않았습니다. 관리자에게 문의하세요.");
+        return;
+      }
+
+      state.isPartner = Boolean(m.partner);
+      state.isAdmin = Boolean(m.admin) && !state.isPartner;
+      const wasLoggedIn = state.currentUser === m.name;
+      state.currentUser = m.name;
+      state.isCloudSynced = true;
+      lastSaved = buildSections();
+      if (state.mySort) sortEmployeeList(state.mySort);
+      setCloudBadge("실시간 연동됨", "green");
+      document.getElementById("bootSplash").classList.add("hidden");
+      closeLoginModal();
+      const tab = document.body.dataset.tab || "calendar";
+      if (!canOpenTab(tab)) switchTab("calendar"); // 권한에 없는 화면이면 볼 수 있는 화면으로 이동
+      refreshAllViews();
+      if (!wasLoggedIn) notifyContractAlertsOnce(); // [근로계약] 관리자 로그인 시 1회 알림
+    }
+
+    // 화면 자료 → 저장 형태. 직원용(shared)과 외부 기관용(partner)에는 볼 수 있는 값만 담음
+    function buildSections() {
+      const copy = v => JSON.parse(JSON.stringify(v));
+      const employees = state.employees.map(({ pin, ...rest }) => copy(rest)); // [보안] PIN은 DB에서도 삭제
+      const members = {};
+      state.partners.forEach(name => { members[nameKey(name)] = { name, partner: true }; });
+      employees.filter(e => !e.resignDate).reverse().forEach(e => { // 이름이 같으면 목록에서 먼저 나온 직원 기준
+        members[nameKey(e.name)] = e.isAdminRole ? { name: e.name, admin: true } : { name: e.name };
+      });
+      const org = state.orgChart ? copy(state.orgChart) : null;
+      const staffOrg = org ? normalizeOrgChart(org) : null;
+      if (staffOrg) orgPeople(staffOrg).forEach(p => { p.leaving = false; });
+      const leaves = {};
+      state.leaves.forEach(({ key, realIdx, ...l }) => { leaves[key] = copy(l); });
+      const partnerLeaves = {};
+      Object.entries(leaves).forEach(([k, l]) => {
+        if (l.status === "승인완료") partnerLeaves[k] = { name: l.name, date: l.date, type: l.type, days: l.days, status: l.status };
+      });
+      return {
+        leaves,
+        blocks: {
+          members,
+          "admin/employees": employees,
+          "admin/contacts": copy(state.contacts),
+          "admin/orgChart": org,
+          "admin/contracts": copy(state.contracts),           // [근로계약]
+          "admin/contractSettings": { alertDays: Number(state.contractAlertDays) || 30 }, // [근로계약]
+          "admin/partners": copy(state.partners),
+          "shared/employees": employees.map(({ contractExempt, ...e }) => e),
+          "shared/contacts": copy(state.contacts).map(c => c.resignDate ? { ...c, address: "" } : c), // 퇴사자 주소는 관리자만
+          "shared/orgChart": staffOrg,                         // '퇴사예정' 표시는 관리자만
+          "shared/holidays": copy(state.holidays),
+          "shared/welfare": copy(state.welfare),
+          "shared/birthdays": copy(state.birthdays),
+          "shared/leaveTypes": copy(state.leaveTypes),
+          "shared/contactSettings": (state.contactRankOrder || state.contactDeptOrder)
+            ? { rankOrder: state.contactRankOrder || [], deptOrder: state.contactDeptOrder || [] } : null,
+          "partner/employees": employees.filter(e => !e.leaveExempt)
+            .map(e => ({ id: e.id || "", name: e.name, dept: e.dept || "", role: e.role || "", joinDate: e.joinDate || "", resignDate: e.resignDate || "" })),
+          "partner/holidays": copy(state.holidays),
+          "partner/leaves": partnerLeaves
+        }
+      };
+    }
+
+    // ===== [권한 분리] 저장: 바뀐 부분만 보냄. 다른 사람이 저장한 내용을 덮어쓰지 않음 =====
     function saveStateToFirebase() {
       // [안전] 로그인 + 서버 데이터를 정상으로 불러온 뒤에만 저장 (빈 데이터로 덮어쓰기 방지)
-      if (!auth.currentUser || !state.isCloudSynced || !state.employees.length) {
+      if (!auth.currentUser || !state.isCloudSynced || !lastSaved || !state.employees.length) {
         alert("서버 데이터를 불러오기 전이라 저장하지 않았습니다. 새로고침 후 다시 시도해주세요.");
         return;
       }
-      const payload = {
-        employees: state.employees.map(({ pin, ...rest }) => JSON.parse(JSON.stringify(rest))), // [보안] PIN은 DB에서도 삭제
-        leaves: JSON.parse(JSON.stringify(state.leaves)),
-        holidays: JSON.parse(JSON.stringify(state.holidays)),
-        contacts: JSON.parse(JSON.stringify(state.contacts)),
-        welfare: JSON.parse(JSON.stringify(state.welfare)),
-        birthdays: JSON.parse(JSON.stringify(state.birthdays)),
-        leaveTypes: JSON.parse(JSON.stringify(state.leaveTypes)),
-        contracts: JSON.parse(JSON.stringify(state.contracts)),           // [근로계약]
-        contractSettings: { alertDays: Number(state.contractAlertDays) || 30 } // [근로계약]
-      };
-      // [비상연락망] 관리자가 정렬 설정을 저장한 경우에만 함께 저장
-      if (state.contactRankOrder || state.contactDeptOrder) {
-        payload.contactSettings = { rankOrder: state.contactRankOrder || [], deptOrder: state.contactDeptOrder || [] };
+      const isAdmin = Boolean(raw.member && raw.member.admin);
+      state.leaves.forEach(l => { if (!l.key) l.key = l.id; });
+      const next = buildSections();
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const updates = {};
+
+      // 휴가: 새 신청·삭제는 한 건 단위, 결재는 바뀐 칸만
+      Object.entries(next.leaves).forEach(([k, l]) => {
+        const old = lastSaved.leaves[k];
+        if (!old) updates[`leaves/${k}`] = l;
+        else Object.keys({ ...old, ...l }).forEach(f => {
+          if (!same(old[f], l[f])) updates[`leaves/${k}/${f}`] = l[f] === undefined ? null : l[f];
+        });
+      });
+      Object.keys(lastSaved.leaves).forEach(k => { if (!next.leaves[k]) updates[`leaves/${k}`] = null; });
+
+      if (isAdmin) {
+        Object.entries(next.blocks).forEach(([path, v]) => { if (!same(v, lastSaved.blocks[path])) updates[path] = v; });
+        if (!Object.values(next.blocks.members).some(m => m.admin)) {
+          alert("관리자가 한 명도 남지 않게 되어 저장하지 않았습니다. 다른 관리자를 먼저 지정해주세요.");
+          queueApply(); // 화면을 서버 내용으로 되돌림
+          return;
+        }
       }
-      if (state.orgChart) payload.orgChart = JSON.parse(JSON.stringify(state.orgChart)); // [조직도]
-      dbRef.set(payload).catch(err => {
+      if (!Object.keys(updates).length) return;
+      dbRef.update(updates).catch(err => {
         console.error("Firebase 쓰기 오류:", err);
-        alert("저장에 실패했습니다. (권한 없음 또는 네트워크 오류)\n새로고침 후 다시 시도하고, 계속되면 관리자에게 문의하세요.");
+        alert("저장되지 않았습니다. 그 사이 내용이 바뀌었거나 권한이 없을 수 있습니다.\n화면을 확인하고 다시 시도하고, 계속되면 관리자에게 문의하세요.");
+        queueApply();
       });
     }
 
-    // 언제든 수정 즉시 로컬 + Firebase 양쪽 모두에 저장되도록 보장!
+    // 수정 즉시 Firebase 에 저장
     function saveState() {
       saveLocalBackup();
       saveStateToFirebase();
@@ -1947,9 +2143,14 @@
       state.miniCalMonth = bm;
     }
 
+    // 관리자 전용 화면은 관리자만, 외부 기관은 노무법인 제출 화면만
+    function canOpenTab(tabId) {
+      if (state.isPartner) return tabId === "labor";
+      return state.isAdmin || !["labor", "adminEmp", "contract"].includes(tabId);
+    }
+
     function switchTab(tabId) {
-      // [근로계약] 관리자 전용 화면은 관리자만 열 수 있음
-      if (["labor", "adminEmp", "contract"].includes(tabId) && !state.isAdmin) tabId = "calendar";
+      if (!canOpenTab(tabId)) tabId = state.isPartner ? "labor" : "calendar";
       if (tabId === "request") syncMiniCalToRequestDate();
       const views = ["calendar", "dashboard", "request", "welfare", "contacts", "org", "labor", "contract", "adminEmp"];
       views.forEach(v => {
@@ -1980,9 +2181,12 @@
       if (tabId === "contract") renderContractView(); // [근로계약]
     }
 
+    // 권한은 서버의 members 값으로만 정함 (화면에서 바꾼 값으로는 바뀌지 않음)
     function syncAdminStatusByLoggedUser() {
-      const emp = state.employees.find(e => e.name === state.currentUser);
-      state.isAdmin = Boolean(emp && emp.isAdminRole);
+      state.isPartner = Boolean(raw.member && raw.member.partner);
+      state.isAdmin = Boolean(raw.member && raw.member.admin) && !state.isPartner;
+      document.body.classList.toggle("is-admin", state.isAdmin);
+      document.body.classList.toggle("is-partner", state.isPartner);
     }
 
     function logoutAndOpenLoginModal() {
@@ -1990,6 +2194,10 @@
     }
 
     function openLoginModal() {
+      document.getElementById("bootSplash").classList.add("hidden");
+      document.getElementById("kakaoLoginBox").classList.toggle("hidden", !KAKAO_LOGIN);
+      document.getElementById("loginInstallBtn").classList.toggle("hidden", !isMobileView() || isInstalledApp());
+      applyLoginPersistence();
       const idEl = document.getElementById("loginIdInput");
       idEl.value = state.currentUser || "";
       document.getElementById("loginPinInput").value = "";
@@ -2019,8 +2227,152 @@
       if (code === "auth/too-many-requests") return "로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.";
       if (code === "auth/network-request-failed") return "네트워크 연결을 확인해주세요.";
       if (code === "auth/weak-password") return "비밀번호는 6자리 이상이어야 합니다.";
+      if (code === "auth/popup-blocked") return "카카오 창이 막혔습니다. 팝업을 허용하거나 이름과 비밀번호로 로그인해주세요.";
+      if (["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"].includes(code)) return "카카오 로그인을 취소했습니다.";
+      if (code === "auth/credential-already-in-use") return "이미 다른 직원 계정에 연결된 카카오 계정입니다.";
+      if (code === "auth/operation-not-allowed") return "카카오 로그인이 아직 준비되지 않았습니다. 이름과 비밀번호로 로그인해주세요.";
+      if (code === "auth/admin-restricted-operation") return KAKAO_NOT_LINKED;
       if (code === "auth/requires-recent-login") return "보안을 위해 다시 로그인한 뒤 변경해주세요.";
       return "오류가 발생했습니다. (" + code + ")";
+    }
+
+    // ===== [로그인 유지] 켜면 앱을 닫아도 유지, 끄면 창을 닫을 때 로그아웃 =====
+    function applyLoginPersistence() {
+      const keep = document.getElementById("keepLoginChk").checked;
+      const P = firebase.auth.Auth.Persistence;
+      return auth.setPersistence(keep ? P.LOCAL : P.SESSION).catch(err => console.warn(err));
+    }
+
+    // ===== [카카오 로그인] 이름·비밀번호 계정에 카카오를 연결해 두고, 다음부터 카카오로 로그인 =====
+    const KAKAO_LOGIN = true;             // 카카오 설정 전에 배포할 때는 false 로 바꾸면 버튼이 숨겨짐
+    const KAKAO_PROVIDER = "oidc.kakao";  // Firebase 콘솔에 등록한 제공업체 ID
+    const KAKAO_NOT_LINKED = "연결되지 않은 카카오 계정입니다. 이름과 비밀번호로 로그인한 뒤 [로그인 설정]에서 카카오를 연결해주세요.";
+
+    let kakaoBusy = false; // 카카오 로그인 결과를 확인하는 중
+
+    async function loginWithKakao() {
+      const errEl = document.getElementById("loginErrorText");
+      errEl.textContent = "카카오 창에서 로그인해주세요.";
+      kakaoBusy = true;
+      try {
+        const res = await auth.signInWithPopup(new firebase.auth.OAuthProvider(KAKAO_PROVIDER));
+        await finishKakaoLogin(res);
+      } catch (err) {
+        console.error(err);
+        errEl.textContent = authErrorMessage(err);
+      } finally {
+        kakaoBusy = false;
+      }
+    }
+
+    // 직원 계정에 연결되지 않은 카카오면 방금 생긴 빈 계정을 지우고 안내
+    async function finishKakaoLogin(res) {
+      const errEl = document.getElementById("loginErrorText");
+      if (accountKey(res.user)) { errEl.textContent = ""; return; }
+      try { await res.user.delete(); } catch (err) { await auth.signOut(); }
+      errEl.textContent = KAKAO_NOT_LINKED;
+    }
+
+    function isKakaoLinked() {
+      return Boolean(auth.currentUser && auth.currentUser.providerData.some(p => p.providerId === KAKAO_PROVIDER));
+    }
+
+    function renderKakaoLink() {
+      const on = isKakaoLinked();
+      document.getElementById("kakaoLinkBox").classList.toggle("hidden", !KAKAO_LOGIN || state.isPartner);
+      document.getElementById("kakaoLinkStatus").textContent = on ? "연결됨. 카카오로 로그인할 수 있습니다." : "연결하면 다음부터 카카오로 로그인할 수 있습니다.";
+      const btn = document.getElementById("kakaoLinkBtn");
+      btn.textContent = on ? "연결 해제" : "카카오 연결";
+      btn.style.cssText = on ? "background:#fff;color:#334155;border:1px solid #cbd5e1" : "background:#FEE500;color:#191919";
+    }
+
+    async function toggleKakaoLink() {
+      const user = auth.currentUser;
+      if (!user || state.isPartner) return;
+      try {
+        if (isKakaoLinked()) {
+          if (!confirm("카카오 로그인 연결을 해제하시겠습니까?\n이름과 비밀번호로는 계속 로그인할 수 있습니다.")) return;
+          await user.unlink(KAKAO_PROVIDER);
+        } else {
+          await user.linkWithPopup(new firebase.auth.OAuthProvider(KAKAO_PROVIDER));
+        }
+      } catch (err) {
+        console.error(err);
+        alert(authErrorMessage(err));
+      }
+      renderKakaoLink();
+    }
+
+    // ===== [앱 설치] =====
+    let installPrompt = null; // 안드로이드·PC 크롬이 주는 설치 창
+    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; });
+    window.addEventListener("appinstalled", () => { installPrompt = null; updateInstallButtons(); });
+
+    function isInstalledApp() { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
+
+    function updateInstallButtons() {
+      document.getElementById("installAppBtn").classList.toggle("hidden", isInstalledApp());
+      if (isInstalledApp()) document.getElementById("loginInstallBtn").classList.add("hidden");
+    }
+
+    async function installApp() {
+      if (installPrompt) {
+        const p = installPrompt;
+        installPrompt = null;
+        p.prompt();
+        return;
+      }
+      const ua = navigator.userAgent;
+      const steps = /KAKAOTALK/i.test(ua)
+        ? ["카카오톡 화면에서는 설치할 수 없습니다. 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러주세요.", "열린 브라우저에서 이 버튼을 다시 눌러주세요."]
+        : /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+          ? ["사파리에서 <b>공유</b> 버튼(네모에 위쪽 화살표)을 누릅니다.", "<b>홈 화면에 추가</b>를 누릅니다.", "오른쪽 위 <b>추가</b>를 누르면 홈 화면에 아이콘이 생깁니다."]
+          : ["브라우저의 메뉴(점 세 개)를 누릅니다.", "<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.", "<b>설치</b>를 누르면 홈 화면에 아이콘이 생깁니다."];
+      document.getElementById("installSteps").innerHTML = steps.map(t => `<li>${t}</li>`).join("");
+      const modal = document.getElementById("installModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeInstallModal() {
+      const modal = document.getElementById("installModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // ===== [외부 기관] 노무법인 등 외부 계정 관리 (관리자) =====
+    function renderPartnerList() {
+      document.getElementById("partnerList").innerHTML = state.partners.map((name, i) => `
+        <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
+          <span class="font-bold text-slate-800">${escapeHtml(name)}</span>
+          <span class="flex gap-1.5 shrink-0">
+            <button type="button" onclick="copyLoginEmail(state.partners[${i}])" class="px-2 py-1 rounded bg-white border border-slate-300 font-semibold">계정주소 복사</button>
+            <button type="button" onclick="removePartner(${i})" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-semibold">접속 차단</button>
+          </span>
+        </li>`).join("") || `<li class="text-slate-500">등록된 외부 기관이 없습니다.</li>`;
+    }
+
+    function addPartner(e) {
+      e.preventDefault();
+      if (!state.isAdmin) return;
+      const input = document.getElementById("newPartnerName");
+      const name = input.value.replace(/\s+/g, "");
+      if (!name) return;
+      if (state.partners.some(p => nameKey(p) === nameKey(name)) || state.employees.some(x => nameKey(x.name) === nameKey(name))) {
+        alert("이미 직원이나 외부 기관으로 등록된 이름입니다. 직원 목록에 있다면 먼저 삭제한 뒤 추가해주세요.");
+        return;
+      }
+      state.partners.push(name);
+      input.value = "";
+      saveState();
+      refreshAllViews();
+    }
+
+    function removePartner(i) {
+      if (!state.isAdmin || !confirm(`${state.partners[i]} 계정의 접속을 막으시겠습니까?`)) return;
+      state.partners.splice(i, 1);
+      saveState();
+      refreshAllViews();
     }
 
     async function submitUserLogin(e) {
@@ -2034,6 +2386,7 @@
       try {
         errEl.textContent = "로그인 중…";
         if (auth.currentUser) { await auth.signOut(); } // 계정 전환
+        await applyLoginPersistence();
         await auth.signInWithEmailAndPassword(nameToLoginEmail(idInput), pwInput);
         errEl.textContent = "";
         document.getElementById("loginPinInput").value = "";
@@ -2048,8 +2401,8 @@
     function openMyPinChangeModal() {
       if (!state.currentUser || !auth.currentUser) return;
       const emp = state.employees.find(e => e.name === state.currentUser);
-      if (!emp) return;
-      document.getElementById("myPinUserDisplay").value = `${emp.name} (${emp.dept}·${emp.role})`;
+      document.getElementById("myPinUserDisplay").value = emp ? `${emp.name} (${emp.dept}·${emp.role})` : state.currentUser;
+      renderKakaoLink();
       ["curMyPwInput", "newMyPinInput", "newMyPinConfirm"].forEach(id => (document.getElementById(id).value = ""));
       const modal = document.getElementById("myPinModal");
       modal.classList.remove("hidden");
@@ -2098,6 +2451,18 @@
       if (!state.currentUser) {
         headerBadge.innerHTML = `<span class="text-slate-400">로그인 필요</span>`;
         adminSidebar.classList.add("hidden");
+        document.querySelectorAll(".admin-col").forEach(el => el.classList.add("hidden"));
+        return;
+      }
+
+      document.getElementById("adminSectionLabel").textContent = state.isPartner ? "외부 기관 열람" : "지정 관리자 전용 메뉴";
+      if (state.isPartner) { // [외부 기관] 노무법인 제출 화면만
+        headerBadge.innerHTML = `
+          <span class="px-2 py-0.5 rounded bg-slate-600 text-white font-bold text-[11px]"><i class="fa-solid fa-building mr-1"></i>외부 기관</span>
+          <span class="font-bold text-white">${escapeHtml(state.currentUser)}</span>`;
+        adminSidebar.classList.remove("hidden");
+        sbRoleBadge.innerHTML = `<span class="px-2 py-0.5 rounded bg-slate-600 text-white font-bold text-[10px]">외부 기관</span>`;
+        sbRoleDesc.textContent = "외부 기관 계정으로 접속 중입니다. 월별 근태·연차 정산표를 보고 내려받을 수 있습니다.";
         document.querySelectorAll(".admin-col").forEach(el => el.classList.add("hidden"));
         return;
       }
@@ -2370,7 +2735,15 @@
       };
     }
 
+    // 관리자가 정렬하면 모두에게 저장되고, 일반 직원이 정렬하면 자기 화면에서만 바뀜
     function sortEmployees(criteria) {
+      sortEmployeeList(criteria);
+      if (state.isAdmin) saveState();
+      else state.mySort = criteria;
+      refreshAllViews();
+    }
+
+    function sortEmployeeList(criteria) {
       state.employees.sort((a, b) => {
         if (criteria === "id") return a.id.localeCompare(b.id, "ko", { numeric: true });
         if (criteria === "joinDate") return (a.joinDate || "").localeCompare(b.joinDate || "");
@@ -2378,11 +2751,10 @@
         if (criteria === "name") return (a.name || "").localeCompare(b.name || "", "ko");
         return 0;
       });
-      saveState();
-      refreshAllViews();
     }
 
     function moveEmployeeOrder(realIdx, direction) {
+      if (!state.isAdmin) return;
       const targetIdx = realIdx + direction;
       if (targetIdx < 0 || targetIdx >= state.employees.length) return;
       const temp = state.employees[realIdx];
@@ -2393,6 +2765,7 @@
     }
 
     function moveVisibleEmployee(empId, empName, direction, visibleArray) {
+      if (!state.isAdmin) return;
       const posInVisible = visibleArray.findIndex(e => e.id === empId && e.name === empName);
       if (posInVisible < 0) return;
       const neighborPos = posInVisible + direction;
@@ -2430,6 +2803,7 @@
 
     function handleDrop(e, targetRealIdx) {
       e.preventDefault();
+      if (!state.isAdmin) return;
       e.currentTarget.classList.remove("drag-over");
       const srcIdx = state.dragSrcIdx;
       if (srcIdx === null || srcIdx === targetRealIdx) return;
@@ -2564,6 +2938,7 @@
     }
 
     function moveContactOrder(realIdx, direction) {
+      if (!state.isAdmin) return;
       const targetIdx = realIdx + direction;
       if (targetIdx < 0 || targetIdx >= state.contacts.length) return;
       const temp = state.contacts[realIdx];
@@ -2783,7 +3158,7 @@
         bodyHtml += `<tr class="${rowBg} hover:bg-blue-100/40 transition">
           <td class="py-2 px-2 font-mono text-slate-500 sticky-col-1">
             <div class="inline-flex items-center gap-1">
-              <div class="flex flex-col text-[9px] leading-none text-slate-400">
+              <div class="admin-only flex flex-col text-[9px] leading-none text-slate-400">
                 <button onclick="moveVisibleEmployee('${emp.id}', '${emp.name}', -1, visibleCalEmps)" class="hover:text-blue-600" title="위로 이동">▲</button>
                 <button onclick="moveVisibleEmployee('${emp.id}', '${emp.name}', 1, visibleCalEmps)" class="hover:text-blue-600" title="아래로 이동">▼</button>
               </div>
@@ -2830,7 +3205,7 @@
                 bCls = "bg-emerald-500 text-white";
                 shortLabel = l.type.slice(0, 2);
               }
-              return `<div class="px-1 py-0.5 rounded text-[10px] font-bold leading-tight ${bCls} shadow-xs mb-0.5" title="${l.type} (${l.reason || '사유없음'})">${shortLabel}</div>`;
+              return `<div class="px-1 py-0.5 rounded text-[10px] font-bold leading-tight ${bCls} shadow-xs mb-0.5" title="${l.type} (${escapeHtml(l.reason) || '사유없음'})">${shortLabel}</div>`;
             }).join("");
           }
 
@@ -2879,13 +3254,13 @@
               ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold cursor-help" title="갱신주기: ${s.cycleStartStr} ~ ${s.cycleEndDisplayStr}">${s.cycleNumber}주기</span>`
               : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold cursor-help" title="1년미만 기간: ${emp.joinDate} ~ ${s.cycleEndDisplayStr}">1년미만</span>`);
 
-        return `<tr class="${trCls}" draggable="true"
+        return `<tr class="${trCls}" draggable="${state.isAdmin}"
                     ondragstart="handleDragStart(event, ${realIdx})"
                     ondragover="handleDragOver(event)"
                     ondragleave="handleDragLeave(event)"
                     ondrop="handleDrop(event, ${realIdx})"
                     ondragend="handleDragEnd(event)">
-          <td class="py-3 px-3 text-center">
+          <td class="admin-only py-3 px-3 text-center">
             <div class="inline-flex items-center gap-1.5 text-slate-400">
               <span class="cursor-grab hover:text-slate-700" title="드래그하여 순서 변경"><i class="fa-solid fa-grip-lines"></i></span>
               <button onclick="moveVisibleEmployee('${emp.id}', '${emp.name}', -1, visibleDashEmps)" class="hover:text-blue-600 px-1" title="위로">▲</button>
@@ -2963,7 +3338,7 @@
             <td class="py-2 px-3 font-semibold">${l.type}</td>
             <td class="py-2 px-3 text-right font-bold">${l.days}일</td>
             <td class="py-2 px-3">${periodLabel}</td>
-            <td class="py-2 px-3 text-slate-500">${l.reason || '-'}</td>
+            <td class="py-2 px-3 text-slate-500">${escapeHtml(l.reason) || '-'}</td>
           </tr>`;
         }).join("");
       }
@@ -2989,6 +3364,7 @@
     }
 
     function openLeaveTypeModal() {
+      if (!state.isAdmin) return;
       renderLeaveTypeTable();
       const modal = document.getElementById("leaveTypeModal");
       modal.classList.remove("hidden");
@@ -3018,6 +3394,7 @@
 
     function addCustomLeaveType(e) {
       e.preventDefault();
+      if (!state.isAdmin) return;
       const name = document.getElementById("newLtName").value.trim();
       const days = parseFloat(document.getElementById("newLtDays").value || "0");
       const color = document.getElementById("newLtColor").value;
@@ -3040,6 +3417,7 @@
     }
 
     function deleteCustomLeaveType(idx) {
+      if (!state.isAdmin) return;
       if (!confirm("해당 휴가 구분을 삭제하시겠습니까?")) return;
       state.leaveTypes.splice(idx, 1);
       saveState();
@@ -3209,9 +3587,11 @@
       const unitDays = lt ? Number(lt.days) : 0;
       const reason = document.getElementById("reqReason").value.trim();
 
+      const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`; // 여러 명이 동시에 신청해도 겹치지 않게
       state.selectedDates.forEach((dStr, idx) => {
         state.leaves.unshift({
-          id: "REQ_" + Date.now() + "_" + idx,
+          id: `REQ_${stamp}_${idx}`,
+          seq: Date.now() + idx,
           date: dStr,
           name,
           dept: emp ? emp.dept : "",
@@ -3304,7 +3684,7 @@
             <td data-c="dept" class="py-2.5 px-3">${l.dept}</td>
             <td data-c="type" class="py-2.5 px-3 font-semibold text-blue-700">${l.type}</td>
             <td data-c="days" class="py-2.5 px-3 text-right font-bold">${l.days}일</td>
-            <td data-c="reason" class="py-2.5 px-3 text-slate-600">${l.reason || '-'}</td>
+            <td data-c="reason" class="py-2.5 px-3 text-slate-600">${escapeHtml(l.reason) || '-'}</td>
             <td data-c="status" class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">승인대기</span></td>
             <td data-c="act" class="py-2.5 px-3 text-center">
               ${(() => {
@@ -3354,7 +3734,7 @@
           <td class="py-2 px-3">${l.dept}</td>
           <td class="py-2 px-3 font-semibold">${l.type}</td>
           <td class="py-2 px-3 text-right font-bold">${l.days}</td>
-          <td class="py-2 px-3 text-slate-500">${l.reason || '-'}</td>
+          <td class="py-2 px-3 text-slate-500">${escapeHtml(l.reason) || '-'}</td>
           <td class="py-2 px-3 text-center">${stBadge}</td>
           <td class="py-2 px-3 text-center admin-col ${state.isAdmin ? '' : 'hidden'}">
             <button onclick="deleteLeaveRecord(${l.realIdx})" class="text-rose-500 hover:text-rose-700 text-xs"><i class="fa-solid fa-trash-can"></i></button>
@@ -3453,6 +3833,7 @@
 
     function saveWelfareModal(e) {
       e.preventDefault();
+      if (!state.isAdmin) return;
       const idx = Number(document.getElementById("editWelfareIdx").value);
       const item = {
         id: Date.now(),
@@ -3469,6 +3850,7 @@
     }
 
     function deleteWelfare(idx) {
+      if (!state.isAdmin) return;
       if (!confirm("해당 복지 항목을 삭제하시겠습니까?")) return;
       state.welfare.splice(idx, 1);
       saveState();
@@ -3505,6 +3887,7 @@
 
     function saveBirthdayModal(e) {
       e.preventDefault();
+      if (!state.isAdmin) return;
       const idx = Number(document.getElementById("editBdayIdx").value);
       const fullDate = document.getElementById("editBdayFullDate").value;
       const mmdd = fullDate.slice(5);
@@ -3524,6 +3907,7 @@
     }
 
     function deleteBirthday(idx) {
+      if (!state.isAdmin) return;
       if (!confirm("해당 생일자 정보를 삭제하시겠습니까?")) return;
       state.birthdays.splice(idx, 1);
       saveState();
@@ -3543,7 +3927,7 @@
       document.getElementById("contactMoveTh").classList.toggle("hidden", !manual);
       document.querySelectorAll("#contactSortTabs button").forEach(b => {
         const on = b.dataset.sort === state.contactSort;
-        b.className = `px-2.5 py-1.5 rounded-md ${on ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-900"}`;
+        b.className = `${b.dataset.sort === "manual" ? "admin-only " : ""}px-2.5 py-1.5 rounded-md ${on ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-900"}`;
         b.setAttribute("aria-pressed", on);
       });
 
@@ -3637,6 +4021,7 @@
 
     function saveContactModal(e) {
       e.preventDefault();
+      if (!state.isAdmin) return;
       const idx = Number(document.getElementById("editContactIdx").value);
       const obj = {
         id: document.getElementById("editContactId").value.trim(),
@@ -3658,6 +4043,7 @@
     }
 
     function deleteContact(idx) {
+      if (!state.isAdmin) return;
       if (!confirm("해당 연락처 정보를 삭제하시겠습니까?")) return;
       state.contacts.splice(idx, 1);
       saveState();
@@ -4811,6 +5197,7 @@
     // =================== [근로계약] 끝 ===================
 
     function toggleEmpExemptDirect(idx, checkedVal) {
+      if (!state.isAdmin) return;
       state.employees[idx].leaveExempt = Boolean(checkedVal);
       saveState();
       refreshAllViews();
@@ -4832,6 +5219,7 @@
     }
 
     function toggleEmpAdminRoleDirect(idx, checkedVal) {
+      if (!state.isAdmin) return;
       const target = state.employees[idx];
       if (target.name === state.currentUser && !checkedVal) {
         if (!confirm("현재 접속 중인 본인 계정의 관리자 권한을 해제하시겠습니까? (해제 시 일반 직원 모드로 전환됩니다)")) {
@@ -4912,6 +5300,7 @@
     }
 
     function generateStandardHolidaysForYear() {
+      if (!state.isAdmin) return;
       const yearFilter = document.getElementById("adminHolYearFilter").value;
       const targetYear = yearFilter === "ALL" ? prompt("기본 공휴일을 생성할 연도(예: 2027, 2028)를 입력하세요:", "2027") : yearFilter;
       if (!targetYear || isNaN(Number(targetYear))) return;
@@ -5042,6 +5431,7 @@
 
     function saveEmpModal(e) {
       e.preventDefault();
+      if (!state.isAdmin) return;
       const idx = Number(document.getElementById("editEmpIndex").value);
       const oldName = idx >= 0 ? state.employees[idx].name : "";
       const oldId = idx >= 0 ? state.employees[idx].id : "";
@@ -5077,6 +5467,7 @@
     }
 
     function deleteEmp(idx) {
+      if (!state.isAdmin) return;
       const target = state.employees[idx];
       if (!target) return;
       if (!confirm(`'${target.name}' 직원을 삭제하시겠습니까?\n\n임직원 비상연락망, 생일자 목록, 근로계약 정보에서도 함께 삭제됩니다.\n(퇴사자는 삭제 대신 [수정]에서 퇴사일자 입력을 권장합니다)`)) return;
@@ -5091,6 +5482,7 @@
 
     function addHoliday(e) {
       e.preventDefault();
+      if (!state.isAdmin) return;
       const date = document.getElementById("newHolDate").value;
       const name = document.getElementById("newHolName").value.trim();
       state.holidays.push({ date, name });
@@ -5101,6 +5493,7 @@
     }
 
     function removeHoliday(idx) {
+      if (!state.isAdmin) return;
       state.holidays.splice(idx, 1);
       saveState();
       refreshAllViews();
@@ -5119,6 +5512,7 @@
       renderLaborView();
       renderContractView(); // [근로계약]
       renderAdminEmpView();
+      renderPartnerList(); // [외부 기관]
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -5132,12 +5526,12 @@
         applySidebarState();
       });
       new ResizeObserver(renderOrgChart).observe(document.getElementById("orgCard")); // [조직도] 화면 폭에 맞춰 다시 배치
+      // [로그인 유지] 휴대폰과 설치한 앱은 기본으로 켜고, PC는 꺼 둠 (공용 PC 대비)
+      document.getElementById("keepLoginChk").checked = isMobileView() || isInstalledApp();
+      updateInstallButtons();
       refreshAllViews();
-      openLoginModal();
-      // 브라우저(탭)를 닫으면 자동 로그아웃 (공용 PC 대비)
-      auth.setPersistence(firebase.auth.Auth.Persistence.SESSION)
-        .catch(err => console.warn(err))
-        .finally(() => auth.onAuthStateChanged(handleAuthChange));
+      auth.onAuthStateChanged(handleAuthChange);
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(err => console.warn(err)); // [앱 설치]
     });
   </script>
 </body>

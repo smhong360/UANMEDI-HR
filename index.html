@@ -55,6 +55,7 @@
     .org-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
     .org-leave { font-size: 11px; font-weight: 600; color: #a34530; background: #fbeae5; border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
     .org-pill { box-sizing: border-box; min-height: 38px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .org-pill.sub { min-height: 28px; padding: 2px 12px; background: #fff; border: 1.5px solid; font-size: 13px; line-height: 1.2; white-space: normal; text-align: center; overflow-wrap: anywhere; }
     /* 휴대폰 도표: 한 화면에 다 들어오게 촘촘히 */
     .org-sheet.compact { padding: 16px 4px; }
     .org-sheet.compact .org-card, .org-sheet.compact .org-ceo { min-width: 0; min-height: 44px; height: auto; padding: 4px 1px; border-radius: 7px; gap: 1px; overflow-wrap: anywhere; }
@@ -62,7 +63,8 @@
     .org-sheet.compact .org-title { font-size: 11px; gap: 1px; }
     .org-sheet.compact .org-dot { display: none; }
     .org-sheet.compact .org-leave { font-size: 9px; padding: 0 1px; letter-spacing: -0.05em; }
-    .org-sheet.compact .org-pill { min-height: 28px; padding: 0 2px; border-radius: 8px; font-size: 11px; letter-spacing: -0.05em; }
+    .org-sheet.compact .org-pill { min-height: 28px; padding: 0 2px; border-radius: 8px; font-size: 11px; line-height: 1.25; letter-spacing: -0.05em; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+    .org-sheet.compact .org-pill.sub { min-height: 22px; padding: 1px; border-width: 1px; font-size: 10px; }
     .org-sheet.compact .org-h { width: 8px; }
     .org-cards { width: 100%; padding: 20px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; color: #1a2230; }
     .org-box { grid-column: span 3; background: #fff; border: 1px solid #dde2e8; border-top: 5px solid; border-radius: 12px; padding: 14px 18px; font-size: 15px; line-height: 1.9; color: #5d6672; }
@@ -3735,6 +3737,7 @@
     //   { company, companyEn, date, note, maxRows,
     //     head:{ name:"대표", members:[{name,title,leaving}] },     맨 위 칸
     //     tops:[{ name:"임원", color, members }],                   대표 옆 칸 (임원, 약사 등)
+    //          이 칸의 사람은 도표 위치도 가짐: row(몇째 단, 0부터), col(음수면 대표 왼쪽, 양수면 오른쪽). 없으면 자동 배치
     //     depts:[{ name, color, members, subs:[{ name, members }] }] }
     const ORG_COLORS = {
       orange: { label: "주황", bg: "#FCEFE6", fg: "#A34E1D", dot: "#E07B3C" },
@@ -3754,7 +3757,10 @@
     // DB는 빈 목록을 저장하지 않으므로, 불러올 때 빠진 칸을 채움 (불러온 파일도 같은 방식으로 정리)
     function normalizeOrgChart(d) {
       const str = v => (v == null || typeof v === "object" ? "" : String(v));
-      const people = v => normalizeFirebaseArray(v, []).map(m => ({ name: str(m.name), title: str(m.title), leaving: Boolean(m.leaving) }));
+      const people = (v, withPos) => normalizeFirebaseArray(v, []).map(m => ({
+        name: str(m.name), title: str(m.title), leaving: Boolean(m.leaving),
+        ...(withPos && Number.isInteger(m.row) && Number.isInteger(m.col) ? { row: m.row, col: m.col } : {})
+      }));
       const color = (c, fallback) => (Object.hasOwn(ORG_COLORS, c) ? c : fallback);
       const head = d.head || { members: d.ceo ? [d.ceo] : [] };
       return {
@@ -3762,7 +3768,7 @@
         maxRows: Math.max(1, Math.min(5, parseInt(d.maxRows) || 2)),
         head: { name: str(head.name) || "대표", members: people(head.members) },
         tops: normalizeFirebaseArray(d.tops || groupOrgExecs(normalizeFirebaseArray(d.execs, [])), []).map(t => ({
-          name: str(t.name), color: color(t.color, "gray"), members: people(t.members)
+          name: str(t.name), color: color(t.color, "gray"), members: people(t.members, true)
         })),
         depts: normalizeFirebaseArray(d.depts, []).map(dp => ({
           name: str(dp.name), color: color(dp.color, "gray"), members: people(dp.members),
@@ -3889,40 +3895,95 @@
       return [...own, ...dp.subs];
     }
 
-    // [도표] 대표 옆에는 이름과 직책만, 아래에는 부서별 인원
+    // 대표 옆 사람들의 도표 배치: 위에서부터 단마다 { left:[...], right:[...] }
+    function orgTopRows(d, perRow = 6) {
+      const people = d.tops.flatMap(t => t.members);
+      const placed = people.filter(m => Number.isInteger(m.row));
+      if (!placed.length) { // 위치를 옮긴 적이 없으면 한 단에 perRow명씩 좌우로 나눔
+        const rows = [];
+        for (let i = 0; i < people.length; i += perRow) {
+          const row = people.slice(i, i + perRow), half = Math.floor(row.length / 2);
+          rows.push({ left: row.slice(0, half), right: row.slice(half) });
+        }
+        return rows;
+      }
+      const rows = [...new Set(placed.map(m => m.row))].sort((a, b) => a - b).map(r => {
+        const row = placed.filter(m => m.row === r).sort((a, b) => a.col - b.col);
+        return { left: row.filter(m => m.col < 0), right: row.filter(m => m.col >= 0) };
+      });
+      rows[0].right.push(...people.filter(m => !Number.isInteger(m.row))); // 새로 넣은 사람은 첫 단 오른쪽 끝
+      return rows;
+    }
+
+    // 도표 위치 옮기기: 좌우는 옆 사람(또는 대표 선)과 자리 바꿈, 위아래는 단 이동
+    function moveOrgTop(d, person, dir) {
+      const rows = orgTopRows(d);
+      const r = rows.findIndex(x => x.left.includes(person) || x.right.includes(person));
+      if (r < 0) return;
+      const row = rows[r];
+      if (dir === "left" || dir === "right") {
+        const seq = [...row.left, null, ...row.right]; // null = 대표에서 내려오는 선
+        const i = seq.indexOf(person), j = i + (dir === "left" ? -1 : 1);
+        if (j < 0 || j >= seq.length) return;
+        [seq[i], seq[j]] = [seq[j], seq[i]];
+        const mid = seq.indexOf(null);
+        row.left = seq.slice(0, mid);
+        row.right = seq.slice(mid + 1);
+      } else {
+        const alone = row.left.length + row.right.length === 1;
+        let to = r + (dir === "up" ? -1 : 1);
+        if (alone && (to < 0 || to >= rows.length)) return;
+        const side = row.left.includes(person) ? "left" : "right";
+        row[side] = row[side].filter(m => m !== person);
+        if (to < 0) { rows.unshift({ left: [], right: [] }); to = 0; }
+        if (to >= rows.length) rows.push({ left: [], right: [] });
+        if (side === "left") rows[to].left.unshift(person); else rows[to].right.push(person);
+      }
+      rows.filter(x => x.left.length + x.right.length).forEach((x, i) => {
+        x.left.forEach((m, k) => { m.row = i; m.col = k - x.left.length; });
+        x.right.forEach((m, k) => { m.row = i; m.col = k + 1; });
+      });
+    }
+
+    // [도표] 대표 옆에는 이름과 직책만, 아래에는 부서 · 하위 조직별 인원
     function orgTreeHtml(d, boxWidth, compact) {
       const v = h => `<div class="org-v" style="height:${h}px"></div>`;
       const h = '<div class="org-h"></div>';
       const fork = (i, n, height) => `<div class="org-fork" style="height:${height}px"><i class="${n > 1 && i > 0 ? "on" : ""}"></i><div class="org-v"></div><i class="${n > 1 && i < n - 1 ? "on" : ""}"></i></div>`;
       const chunk = (ms, size) => { const out = []; for (let i = 0; i < ms.length; i += size) out.push(ms.slice(i, i + size)); return out; };
-      // 부서마다 세로 줄 목록: 하위 조직이 다르면 줄도 나눔
-      const deptCols = d.depts.map(dp => orgGroups(dp).flatMap(g => chunk(g.members, d.maxRows)));
-      const total = deptCols.reduce((a, cols) => a + Math.max(1, cols.length), 0) || 1;
+      // 부서 → 하위 조직 → 세로 줄
+      const deptGroups = d.depts.map(dp => orgGroups(dp).map(g => ({ name: g.name, cols: g.members.length ? chunk(g.members, d.maxRows) : [[]] })));
+      const total = deptGroups.flat().reduce((a, g) => a + g.cols.length, 0) || 1;
       const colW = compact
         ? Math.max(42, Math.min(84, Math.floor((boxWidth - 8) / total)))
         : Math.max(108, Math.min(150, Math.floor(((boxWidth || 1150) - 48) / total)));
       const cardW = colW - (compact ? 3 : 14);
       const topW = compact ? 74 : 120;
 
-      // 대표 옆 사람들: 한 줄에 6명(휴대폰 4명)까지, 좌우로 나눔
-      const topsHtml = chunk(d.tops.flatMap(t => t.members), compact ? 4 : 6).map(row => {
-        const half = Math.floor(row.length / 2);
-        return `<div class="org-tops">
-          <div class="org-side" style="justify-content:flex-end">${row.slice(0, half).map(m => orgCardHtml(m, "", topW) + h).join("")}</div>
+      const topsHtml = orgTopRows(d, compact ? 4 : 6).map(row => `<div class="org-tops">
+          <div class="org-side" style="justify-content:flex-end">${row.left.map(m => orgCardHtml(m, "", topW) + h).join("")}</div>
           <div class="org-v"></div>
-          <div class="org-side">${row.slice(half).map(m => h + orgCardHtml(m, "", topW)).join("")}</div>
-        </div>`;
-      }).join("");
+          <div class="org-side">${row.right.map(m => h + orgCardHtml(m, "", topW)).join("")}</div>
+        </div>`).join("");
 
+      // 휴대폰: 긴 부서 이름은 칸 폭 안에서 두 줄로, 높이는 모든 부서가 같게
+      const pillH = d.depts.some(dp => dp.name.length > 4) ? 36 : 28;
+      const pillFit = groups => (compact ? `max-width:${groups.reduce((a, g) => a + g.cols.length, 0) * colW - 3}px;min-height:${pillH}px;` : "");
       const deptHtml = d.depts.map((dp, i) => {
         const c = orgColor(dp.color);
-        const cols = deptCols[i];
+        const groups = deptGroups[i];
+        const labeled = groups.some(g => g.name);
+        const memberCols = g => `<div class="org-row">${g.cols.map((ms, ci) => `<div class="org-col" style="width:${colW}px">
+            ${ms.length ? fork(ci, g.cols.length, g.name || !labeled ? 12 : 16) : ""}
+            ${ms.map((m, j) => orgCardHtml(m, c.dot, cardW) + (j < ms.length - 1 ? v(compact ? 8 : 14) : "")).join("")}
+          </div>`).join("")}</div>`;
         return `<div class="org-col" style="min-width:${colW}px">
           ${fork(i, d.depts.length, 16)}
-          <div class="org-pill" style="min-width:${Math.min(cardW, 140)}px;background:${c.bg};color:${c.fg}">${escapeHtml(dp.name)}</div>
-          <div class="org-row">${cols.map((ms, ci) => `<div class="org-col" style="width:${colW}px">
-            ${fork(ci, cols.length, 16)}
-            ${ms.map((m, j) => orgCardHtml(m, c.dot, cardW) + (j < ms.length - 1 ? v(compact ? 8 : 14) : "")).join("")}
+          <div class="org-pill" style="min-width:${Math.min(cardW, 140)}px;${pillFit(groups)}background:${c.bg};color:${c.fg}">${escapeHtml(dp.name)}</div>
+          <div class="org-row">${!labeled ? memberCols(groups[0]) : groups.map((g, gi) => `<div class="org-col">
+            ${fork(gi, groups.length, 14)}
+            ${g.name ? `<div class="org-pill sub" style="max-width:${g.cols.length * colW - (compact ? 3 : 14)}px;border-color:${c.dot};color:${c.fg}">${escapeHtml(g.name)}</div>` : v(compact ? 18 : 24)}
+            ${memberCols(g)}
           </div>`).join("")}</div>
         </div>`;
       }).join("");
@@ -3987,6 +4048,7 @@
         const cs = getComputedStyle(el);
         const shape = { ...rectOf(el), fill: hexOf(cs.backgroundColor), radius: Math.min(parseFloat(cs.borderRadius), el.offsetHeight / 2) * k, align: "center", valign: "middle", pad: 0 };
         if (el.matches(".org-card")) { shape.line = hexOf(cs.borderTopColor); shape.lineW = 1; shape.dash = el.matches(".is-leaving"); }
+        if (el.matches(".org-pill.sub")) { shape.line = hexOf(cs.borderTopColor); shape.lineW = 1.2; }
         if (el.matches(".org-pill")) shape.paras = [[run(el, el.textContent)]];
         else {
           const title = el.querySelector(".org-title"), dot = title.querySelector(".org-dot"), leave = title.querySelector(".org-leave");
@@ -4204,6 +4266,27 @@
       return path.split(".").reduce((o, k) => o[k], orgDraft).members;
     }
 
+    // 임원 · 약사의 도표 위치를 한 사람씩 옮기는 칸
+    function orgPositionHtml(d, btn) {
+      const rows = orgTopRows(d);
+      if (!rows.length) return "";
+      const keyOf = m => { const i = d.tops.findIndex(t => t.members.includes(m)); return `${i}|${d.tops[i].members.indexOf(m)}`; };
+      return `<div class="border border-slate-200 rounded-xl p-3 space-y-2 bg-slate-50">
+        <div class="font-bold text-slate-800">임원 · 약사 도표 위치 <span class="font-normal text-xs text-slate-500">위아래는 단, 좌우는 대표 기준 자리입니다. 누르면 위 도표에 바로 보입니다.</span></div>
+        ${rows.map((row, r) => {
+          const all = [...row.left, ...row.right];
+          return all.map((m, k) => {
+            const key = keyOf(m), left = k < row.left.length;
+            return `<div class="org-mrow">
+              <span style="flex:0 1 180px"><b>${escapeHtml(m.name || "이름 없음")}</b> <span class="text-slate-500">${escapeHtml(m.title)}</span></span>
+              <span class="text-xs text-slate-600" style="flex:0 0 84px">${r + 1}단 ${left ? "왼쪽" : "오른쪽"}</span>
+              <span class="inline-flex gap-1">${btn(`pos|${key}|up`, "▲ 위", "윗단으로", "", r === 0 && all.length === 1)}${btn(`pos|${key}|down`, "▼ 아래", "아랫단으로", "", r === rows.length - 1 && all.length === 1)}${btn(`pos|${key}|left`, "◀ 왼쪽", "왼쪽으로", "", left && k === 0)}${btn(`pos|${key}|right`, "오른쪽 ▶", "오른쪽으로", "", !left && k === all.length - 1)}</span>
+            </div>`;
+          }).join("");
+        }).join("")}
+      </div>`;
+    }
+
     function renderOrgEditor() {
       const d = orgDraft;
       const inp = (path, value, ph, style = "", list = "") => `<input type="text" data-path="${path}" value="${escapeHtml(value)}" placeholder="${ph}" aria-label="${ph}" style="${style}" ${list ? `list="${list}"` : ""} />`;
@@ -4245,6 +4328,7 @@
               ${memberList(t.members, `tops.${i}`)}
             </div>`).join("")}
           </div>
+          ${orgPositionHtml(d, btn)}
         </div>
         <div class="space-y-3">
           <div class="flex items-center justify-between"><div class="font-bold text-slate-800">부서 · 인원</div>${btn("dAdd", "+ 부서 추가", "부서 추가", "add")}</div>
@@ -4311,13 +4395,14 @@
     function onOrgClick(e) {
       const el = e.target.closest("[data-act]");
       if (!el || !orgDraft) return;
-      const [act, a, b] = el.dataset.act.split("|");
+      const [act, a, b, dir] = el.dataset.act.split("|");
       const d = orgDraft, i = Number(a), j = Number(b);
       const swap = (list, x, y) => { if (y >= 0 && y < list.length) [list[x], list[y]] = [list[y], list[x]]; };
       if (act === "mUp") swap(orgMembersAt(a), j, j - 1);
       else if (act === "mDown") swap(orgMembersAt(a), j, j + 1);
       else if (act === "mDel") orgMembersAt(a).splice(j, 1);
       else if (act === "mAdd") orgMembersAt(a).push({ name: "", title: "", leaving: false });
+      else if (act === "pos") moveOrgTop(d, d.tops[i].members[j], dir);
       else if (act === "tUp") swap(d.tops, i, i - 1);
       else if (act === "tDown") swap(d.tops, i, i + 1);
       else if (act === "tAdd") d.tops.push({ name: "새 칸", color: "teal", members: [] });

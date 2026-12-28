@@ -3811,6 +3811,15 @@
       return [...d.head.members, ...d.tops.flatMap(t => t.members), ...d.depts.flatMap(dp => [...dp.members, ...dp.subs.flatMap(sb => sb.members)])];
     }
 
+    // 화면과 다운로드에 쓰는 조직도. '퇴사예정' 표시는 관리자에게만 보임
+    function visibleOrgChart() {
+      const d = orgDraft || state.orgChart;
+      if (!d || state.isAdmin) return d;
+      const copy = normalizeOrgChart(d);
+      orgPeople(copy).forEach(m => { m.leaving = false; });
+      return copy;
+    }
+
     function renderOrgView() {
       // 편집 중에 관리자 권한이 없어지면 편집을 닫음
       if (!state.isAdmin) orgDraft = null;
@@ -3821,7 +3830,7 @@
     }
 
     function renderOrgChart() {
-      const d = orgDraft || state.orgChart;
+      const d = visibleOrgChart();
       document.getElementById("orgCompany").textContent = d ? d.company : "유안메디";
       document.getElementById("orgMeta").textContent = d ? [d.date, d.note].filter(Boolean).join("  |  ") : "";
       renderOrgNotice(d);
@@ -4064,7 +4073,7 @@
     }
 
     function downloadOrgImage() {
-      const d = orgDraft || state.orgChart;
+      const d = visibleOrgChart();
       if (!d) return;
       const mode = currentOrgView();
       drawOrgPage(orgPageShapes(d, mode)).toBlob(blob => {
@@ -4095,7 +4104,7 @@
     }
 
     async function downloadOrgPpt(btn) {
-      const d = orgDraft || state.orgChart;
+      const d = visibleOrgChart();
       if (!d) return;
       btn.disabled = true;
       try {

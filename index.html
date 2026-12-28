@@ -87,6 +87,14 @@
     #orgEditor { scroll-margin-top: 130px; }
     .org-mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
+    /* 조직도 저장용: 화면 크기와 상관없이 항상 PC 배치로 그림 */
+    .org-export { position: absolute; left: -10000px; top: 0; width: 1184px; pointer-events: none; }
+    .org-export .org-sheet { padding: 0; }
+    .org-export .org-cards { padding: 0; gap: 14px; }
+    .org-export .org-box { grid-column: span 3; font-size: 15px; }
+    .org-export .org-box.top { grid-column: span var(--org-top, 4); }
+    .org-export .org-box.wide { grid-column: span 6; grid-row: span 2; }
+
     /* ===== [모바일] 휴대폰 화면 전용 (PC 화면에는 적용되지 않음) ===== */
     .m-only { display: none !important; }
     @media (max-width: 767px) {
@@ -192,6 +200,8 @@
       .org-cards { padding: 12px; gap: 12px; }
       .org-box, .org-box.top, .org-box.wide { grid-column: 1 / -1; font-size: 16px; }
       #orgViewTabs { width: 100%; }
+      #orgSaveBtns { width: 100%; }
+      #orgSaveBtns button { flex: 1; min-height: 44px; font-size: 14px; }
       #orgViewTabs button { flex: 1; min-height: 44px; font-size: 15px; }
       #orgEditor input, #orgEditor select, .org-btn { min-height: 44px; }
       #orgEditor input[type="checkbox"] { min-height: 0; }
@@ -804,6 +814,10 @@
           <div id="orgViewTabs" class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
             <button type="button" data-view="tree" onclick="setOrgViewMode('tree')">도표</button>
             <button type="button" data-view="cards" onclick="setOrgViewMode('cards')">부서 카드</button>
+          </div>
+          <div id="orgSaveBtns" class="inline-flex gap-2">
+            <button type="button" onclick="downloadOrgImage()" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"><i class="fa-regular fa-image mr-1"></i>이미지 저장</button>
+            <button type="button" onclick="downloadOrgPpt(this)" title="파워포인트에서 글자와 칸을 고칠 수 있는 파일" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold disabled:opacity-50"><i class="fa-regular fa-file-powerpoint mr-1"></i>PPT 저장</button>
           </div>
           <button type="button" id="orgEditBtn" onclick="startOrgEdit()" class="admin-col hidden px-3.5 py-2 min-h-[44px] sm:min-h-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg">
             <i class="fa-solid fa-pen mr-1"></i>조직도 편집
@@ -3812,8 +3826,9 @@
       document.getElementById("orgMeta").textContent = d ? [d.date, d.note].filter(Boolean).join("  |  ") : "";
       renderOrgNotice(d);
       const box = document.getElementById("orgChart");
-      const mode = orgViewMode || (isMobileView() ? "cards" : "tree");
+      const mode = currentOrgView();
       document.getElementById("orgViewTabs").classList.toggle("hidden", !d);
+      document.getElementById("orgSaveBtns").classList.toggle("hidden", !d);
       document.querySelectorAll("#orgViewTabs button").forEach(b => {
         const on = b.dataset.view === mode;
         b.className = `px-3 py-1.5 rounded-md ${on ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-900"}`;
@@ -3829,6 +3844,8 @@
       const sheet = box.firstElementChild;
       if (box.clientWidth && sheet.offsetWidth > box.clientWidth) sheet.style.zoom = Math.floor(box.clientWidth / sheet.offsetWidth * 1000) / 1000;
     }
+
+    function currentOrgView() { return orgViewMode || (isMobileView() ? "cards" : "tree"); }
 
     function setOrgViewMode(mode) {
       orgViewMode = mode;
@@ -3911,7 +3928,7 @@
 
     // [부서 카드] 대표 · 임원 · 약사 · 부서마다 카드 하나
     function orgCardsHtml(d) {
-      const line = m => `<div><b>${escapeHtml(m.name)}</b> ${escapeHtml(m.title)}${m.leaving ? ' <span class="org-leave">퇴사예정</span>' : ""}</div>`;
+      const line = m => `<div class="org-line"><b>${escapeHtml(m.name)}</b> ${escapeHtml(m.title)}${m.leaving ? ' <span class="org-leave">퇴사예정</span>' : ""}</div>`;
       const title = (g, count, color) => `<h3 ${color ? `style="color:${color}"` : ""}>${escapeHtml(g.name)}<small>${count}명</small></h3>`;
       const box = (g, cls, body, count) => {
         const c = orgColor(g.color);
@@ -3923,10 +3940,192 @@
         ${d.tops.map(t => box(t, "top", `<div class="org-inline">${t.members.map(line).join("")}</div>`, t.members.length)).join("")}
         ${d.depts.map(dp => {
           const count = orgGroups(dp).reduce((a, g) => a + g.members.length, 0);
-          if (!dp.subs.length) return box(dp, "", dp.members.map(line).join(""), count);
+          if (!dp.subs.length) return box(dp, "", `<div>${dp.members.map(line).join("")}</div>`, count);
           return box(dp, "wide", `<div class="org-subs">${orgGroups(dp).map(g => `<div>${g.name ? `<h4 style="color:${orgColor(dp.color).fg}">${escapeHtml(g.name)}</h4>` : ""}${g.members.map(line).join("")}</div>`).join("")}</div>`, count);
         }).join("")}
       </div>`;
+    }
+
+    // ----- 다운로드 (이미지 / 파워포인트) -----
+    // 화면과 같은 배치를 1280x720 한 장에 옮긴 도형 목록을 만들고, 이미지와 PPT가 같은 목록을 사용
+    //   { x, y, w, h, fill, line, lineW, dash, radius, align, valign, pad, paras: [[{ text, bold, size, color }]] }
+    function orgPageShapes(d, mode) {
+      const host = document.createElement("div");
+      host.className = "org-export";
+      host.innerHTML = mode === "cards" ? orgCardsHtml(d) : orgTreeHtml(d, 1184, false);
+      document.body.appendChild(host);
+      const root = mode === "cards" ? host.firstElementChild : host.querySelector(".org-col");
+      const base = root.getBoundingClientRect();
+      const area = { x: 48, y: 112, w: 1184, h: 544 };
+      const k = Math.min(1, area.w / base.width, area.h / base.height);
+      const ox = area.x + (area.w - base.width * k) / 2, oy = area.y + (area.h - base.height * k) / 2;
+      const rectOf = el => {
+        const r = el.getBoundingClientRect();
+        return { x: ox + (r.left - base.left) * k, y: oy + (r.top - base.top) * k, w: r.width * k, h: r.height * k };
+      };
+      const run = (el, text) => {
+        const cs = getComputedStyle(el);
+        return { text, bold: Number(cs.fontWeight) >= 600, size: parseFloat(cs.fontSize) * k, color: hexOf(cs.color) };
+      };
+      const hexOf = rgb => "#" + rgb.match(/\d+/g).slice(0, 3).map(n => Number(n).toString(16).padStart(2, "0")).join("");
+      const shapes = [];
+      const LINE = "#b9c1cb";
+
+      host.querySelectorAll(".org-v, .org-h").forEach(el => { const r = rectOf(el); if (r.w && r.h) shapes.push({ ...r, w: Math.max(r.w, 1.2), h: Math.max(r.h, 1.2), fill: LINE }); });
+      host.querySelectorAll(".org-fork > i.on").forEach(el => { const r = rectOf(el); shapes.push({ ...r, h: 1.2, fill: LINE }); });
+
+      host.querySelectorAll(".org-ceo, .org-card, .org-pill").forEach(el => {
+        const cs = getComputedStyle(el);
+        const shape = { ...rectOf(el), fill: hexOf(cs.backgroundColor), radius: Math.min(parseFloat(cs.borderRadius), el.offsetHeight / 2) * k, align: "center", valign: "middle", pad: 0 };
+        if (el.matches(".org-card")) { shape.line = hexOf(cs.borderTopColor); shape.lineW = 1; shape.dash = el.matches(".is-leaving"); }
+        if (el.matches(".org-pill")) shape.paras = [[run(el, el.textContent)]];
+        else {
+          const title = el.querySelector(".org-title"), dot = title.querySelector(".org-dot"), leave = title.querySelector(".org-leave");
+          const second = [];
+          if (dot) second.push({ ...run(title, "● "), size: 8 * k, color: hexOf(getComputedStyle(dot).backgroundColor) });
+          second.push(run(title, title.querySelector("span:not(.org-dot):not(.org-leave)").textContent));
+          if (leave) second.push(run(leave, "  퇴사예정"));
+          shape.paras = [[run(el.querySelector("b"), el.querySelector("b").textContent)], second];
+        }
+        shapes.push(shape);
+      });
+
+      host.querySelectorAll(".org-box").forEach(el => {
+        const cs = getComputedStyle(el), r = rectOf(el), head = el.matches(".head");
+        const top = hexOf(cs.borderTopColor);
+        shapes.push({ ...r, fill: hexOf(cs.backgroundColor), line: head ? top : "#dde2e8", lineW: 1 });
+        if (!head) shapes.push({ x: r.x, y: r.y, w: r.w, h: 5 * k, fill: top });
+        const text = (box, paras) => shapes.push({ ...rectOf(box), align: "left", valign: "top", pad: 0, paras });
+        const lineRuns = l => {
+          const b = l.querySelector("b"), leave = l.querySelector(".org-leave");
+          const title = [...l.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
+          return [run(b, b.textContent), run(l, ` ${title}`), ...(leave ? [run(leave, "  퇴사예정")] : [])];
+        };
+        const h3 = el.querySelector("h3"), small = h3.querySelector("small");
+        text(h3, [[run(h3, h3.firstChild.nodeType === 3 ? h3.firstChild.textContent : ""), run(small, `  ${small.textContent}`)]]);
+        const body = h3.nextElementSibling;
+        (body.matches(".org-subs") ? [...body.children] : [body]).forEach(g => {
+          const lines = [...g.querySelectorAll(".org-line")].map(lineRuns), h4 = g.querySelector("h4");
+          if (!lines.length && !h4) return;
+          // 임원처럼 옆으로 나열한 칸은 한 줄로 이어 적음
+          const paras = g.matches(".org-inline") ? [lines.flatMap((l, i) => (i ? [{ ...l[0], text: "      " }, ...l] : l))] : lines;
+          text(g, h4 ? [[run(h4, h4.textContent)], ...paras] : paras);
+        });
+      });
+      host.remove();
+
+      const label = (x, y, w, h, align, text, size, color, bold) => ({ x, y, w, h, align, valign: "middle", pad: 0, paras: [[{ text, size, color, bold: Boolean(bold) }]] });
+      return [
+        label(48, 28, 700, 20, "left", d.company, 14, "#5d6672", true),
+        label(48, 48, 400, 44, "left", "조직도", 30, "#1a2230", true),
+        ...(d.note ? [label(532, 66, 700, 22, "right", d.note, 12, "#5d6672")] : []),
+        ...shapes,
+        { x: 48, y: 674, w: 1184, h: 1, fill: "#dde2e8" },
+        ...(d.companyEn ? [label(48, 682, 600, 20, "left", d.companyEn, 12, "#5d6672")] : []),
+        ...(d.date ? [label(832, 682, 400, 20, "right", d.date, 12, "#5d6672")] : [])
+      ];
+    }
+
+    function orgFileName(ext, suffix = "") { return `유안메디_조직도${suffix}_${TODAY_STR}.${ext}`; }
+
+    function drawOrgPage(shapes) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 2560; canvas.height = 1440;
+      const g = canvas.getContext("2d");
+      g.scale(2, 2);
+      g.fillStyle = "#f7f8fa";
+      g.fillRect(0, 0, 1280, 720);
+      const font = r => `${r.bold ? 700 : 400} ${r.size}px Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+      g.textBaseline = "middle";
+      shapes.forEach(sh => {
+        g.beginPath();
+        if (sh.radius && g.roundRect) g.roundRect(sh.x, sh.y, sh.w, sh.h, sh.radius); else g.rect(sh.x, sh.y, sh.w, sh.h);
+        if (sh.fill) { g.fillStyle = sh.fill; g.fill(); }
+        if (sh.line) { g.strokeStyle = sh.line; g.lineWidth = sh.lineW; g.setLineDash(sh.dash ? [4, 3] : []); g.stroke(); }
+        if (!sh.paras) return;
+        const gap = sh.valign === "top" ? 1.9 : 1.4;
+        const heights = sh.paras.map(p => Math.max(...p.map(r => r.size)) * gap);
+        const total = heights.reduce((a, b) => a + b, 0);
+        let y = sh.valign === "top" ? sh.y : sh.y + (sh.h - total) / 2;
+        sh.paras.forEach((p, i) => {
+          const widths = p.map(r => { g.font = font(r); return g.measureText(r.text).width; });
+          const w = widths.reduce((a, b) => a + b, 0);
+          const fit = Math.min(1, sh.w / w); // 긴 이름·직책은 칸 안에 들어오게 줄임
+          g.save();
+          g.translate(sh.align === "center" ? sh.x + (sh.w - w * fit) / 2 : sh.align === "right" ? sh.x + sh.w - w * fit : sh.x, y + heights[i] / 2);
+          g.scale(fit, fit);
+          let x = 0;
+          p.forEach((r, j) => { g.font = font(r); g.fillStyle = r.color; g.fillText(r.text, x, 0); x += widths[j]; });
+          g.restore();
+          y += heights[i];
+        });
+      });
+      return canvas;
+    }
+
+    function downloadOrgImage() {
+      const d = orgDraft || state.orgChart;
+      if (!d) return;
+      const mode = currentOrgView();
+      drawOrgPage(orgPageShapes(d, mode)).toBlob(blob => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = orgFileName("png", mode === "cards" ? "_부서카드" : "_도표");
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      }, "image/png");
+    }
+
+    // PPT를 만드는 도구는 처음 누를 때만 불러옴
+    let pptLibLoading = null;
+    function loadPptLib() {
+      if (window.PptxGenJS) return Promise.resolve();
+      if (!pptLibLoading) {
+        pptLibLoading = new Promise((resolve, reject) => {
+          const el = document.createElement("script");
+          el.src = "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js";
+          el.integrity = "sha384-Cck14aA9cifjYolcnjebXRfWGkz5ltHMBiG4px/j8GS+xQcb7OhNQWZYyWjQ+UwQ";
+          el.crossOrigin = "anonymous";
+          el.onload = resolve;
+          el.onerror = () => { pptLibLoading = null; el.remove(); reject(new Error("PPT 도구를 불러오지 못함")); };
+          document.head.appendChild(el);
+        });
+      }
+      return pptLibLoading;
+    }
+
+    async function downloadOrgPpt(btn) {
+      const d = orgDraft || state.orgChart;
+      if (!d) return;
+      btn.disabled = true;
+      try {
+        await loadPptLib();
+        const ppt = new PptxGenJS();
+        const inch = px => px / 96, pt = px => Math.round(px * 7.5) / 10, hex = c => c.slice(1).toUpperCase();
+        ppt.defineLayout({ name: "ORG", width: inch(1280), height: inch(720) });
+        ppt.layout = "ORG";
+        ppt.title = `${d.company} 조직도`;
+        ["tree", "cards"].forEach(mode => {
+          const slide = ppt.addSlide();
+          slide.background = { color: "F7F8FA" };
+          orgPageShapes(d, mode).forEach(sh => {
+            const opt = { x: inch(sh.x), y: inch(sh.y), w: inch(sh.w), h: inch(sh.h) };
+            if (sh.fill) opt.fill = { color: hex(sh.fill) };
+            if (sh.line) opt.line = { color: hex(sh.line), width: 0.75, dashType: sh.dash ? "dash" : "solid" };
+            const shape = sh.radius ? ppt.ShapeType.roundRect : ppt.ShapeType.rect;
+            if (sh.radius) opt.rectRadius = inch(sh.radius);
+            if (!sh.paras) { slide.addShape(shape, opt); return; }
+            const runs = sh.paras.flatMap(p => p.map((r, i) => ({ text: r.text, options: { bold: r.bold, fontSize: pt(r.size), color: hex(r.color), breakLine: i === p.length - 1 } })));
+            slide.addText(runs, { ...opt, shape, align: sh.align, valign: sh.valign, margin: 0, fontFace: "맑은 고딕", wrap: false, ...(sh.valign === "top" ? { lineSpacingMultiple: 1.35 } : {}) });
+          });
+        });
+        await ppt.writeFile({ fileName: orgFileName("pptx") });
+      } catch (err) {
+        console.error(err);
+        alert("PPT 파일을 만들지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.\n(회사 보안 프로그램이 막는 경우 [이미지 저장]을 이용해 주세요.)");
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     // ----- 편집 (관리자) -----

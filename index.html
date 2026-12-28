@@ -115,28 +115,50 @@
     .org-export .org-box.top { grid-column: span var(--org-top, 4); }
     .org-export .org-box.wide { grid-column: span 6; grid-row: span 2; }
 
+    /* 누르기 쉬운 단추 크기 (휴대폰은 아래에서 더 크게) */
+    main button, [id$="Modal"] button { min-height: 36px; }
+    main td button { min-width: 32px; }
+
+    /* ===== [PC] 1920×1080 화면 기준 배치 ===== */
+    @media (min-width: 1536px) {
+      main table { font-size: 14px !important; }
+      #view-adminEmp table { font-size: 13px !important; }
+      #view-adminEmp th, #view-adminEmp td { padding-left: 7px; padding-right: 7px; }
+      /* 신청서: 왼쪽 달력, 오른쪽 입력칸으로 나눠 [휴가 신청하기]까지 한 화면에 표시 */
+      #reqCard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+      #reqCard > * { margin: 0 !important; }
+      #reqHead { grid-column: 1 / -1; }
+      #miniCalGrid { font-size: 14px; }
+      #miniCalGrid button { min-height: 44px; }
+    }
+    #selectedDatesChipContainer button { min-height: 32px; min-width: 32px; }
+
     /* ===== [모바일] 휴대폰 화면 전용 (PC 화면에는 적용되지 않음) ===== */
     .m-only { display: none !important; }
     /* [권한] 관리자에게만 보이는 편집 도구, 외부 기관(노무법인 등) 계정에 숨기는 화면 */
     body:not(.is-admin) .admin-only { display: none !important; }
-    body.is-partner .no-partner, body.is-partner .nav-tab:not(#tab-labor), body.is-partner #myInfoBanner { display: none !important; }
+    body.is-partner .no-partner, body.is-partner .nav-tab:not(#tab-labor) { display: none !important; }
     @media (max-width: 767px) {
       .m-only { display: flex !important; }
       .m-hide { display: none !important; }
       input, select, textarea { font-size: 16px !important; }
+      main button, main select { min-height: 44px; }
 
-      /* 상단: 한 줄만 고정하고, 내 정보 배너는 화면과 함께 스크롤 */
+      /* 상단: 한 줄만 고정 */
       #appHeader { display: contents; }
       #appHeaderBar { position: sticky; top: 0; z-index: 30; width: 100%; background: #0f172a; }
       #appHeaderBar > div { padding: 8px 12px; gap: 8px; flex-wrap: nowrap; }
       #appHeaderBar h1 { font-size: 16px; white-space: nowrap; }
       #appHeaderBar .m-shrink { min-width: 0; }
-      body[data-tab="request"] #myInfoBanner, body[data-tab="home"] #myInfoBanner { display: none; }
+      body[data-tab="home"] #mobileMyLeave { display: none; }
 
       /* 메뉴: 화면 위에 겹쳐 열리고, 메뉴를 고르면 닫힘 */
       #leftSidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 45; width: 280px; overflow-y: auto; box-shadow: 0 0 40px rgba(15, 23, 42, 0.5); }
       #reopenSidebarBtn { display: none !important; }
       #sidebarBackdrop.open { display: block !important; }
+
+      /* 캘린더: 연월과 달력, 그날 쉬는 사람, 요약 순서 */
+      #calKpis { order: 3; }
 
       /* 신청서: 신청자 → 날짜 → 구분 → 사유 → 신청 순서로 한 줄씩 */
       #view-request > div { gap: 16px; }
@@ -235,6 +257,39 @@
       .org-btn { min-width: 44px; font-size: 14px; }
       .org-mrow { padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
     }
+
+    /* [모바일] 옆으로 긴 표: 한 줄을 카드 한 장으로. 칸 제목과 자리는 <th>의 data-m 값을 따름 (인쇄에는 적용 안 함) */
+    @media screen and (max-width: 767px) {
+      .m-cards, .m-cards tbody { display: block; }
+      .m-cards thead { display: none; }
+      .m-cards tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 8px; padding: 14px; border-top: 8px solid #f1f5f9; }
+      .m-cards tr:first-child { border-top: 0; }
+      .m-cards td:not(.hidden) { display: block; grid-column: span 2; min-width: 0; padding: 0; background: transparent; text-align: left; font-size: 14px; font-family: inherit; white-space: normal !important; overflow: visible; overflow-wrap: anywhere; max-width: none; }
+      .m-cards td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 1px; font-size: 12px; font-weight: 400; line-height: 1.35; color: #64748b; }
+      .m-cards td[data-m="title"] { order: -2; grid-column: span 4; font-size: 17px; }
+      .m-cards td[data-m="side"] { order: -1; justify-self: end; font-size: 13px; }
+      .m-cards td[data-m="half"] { grid-column: span 3; }
+      .m-cards td[data-m="long"] { grid-column: span 4; }
+      .m-cards td[data-m="wide"], .m-cards td[data-m="act"], .m-cards td[colspan] { grid-column: 1 / -1; }
+      .m-cards td[data-m="late"] { order: 1; }
+      .m-cards td[data-m="last"] { order: 5; grid-column: 1 / -1; }
+      .m-cards td[data-m="corner"] { order: 6; grid-column: 1 / -1; justify-self: end; }
+      .m-cards td[data-m="act"] { order: 9; }
+      .m-cards td[data-m="act"], .m-cards td[data-m="act"] > div { display: flex; gap: 8px; }
+      .m-cards td[data-m="act"] > div, .m-cards td[data-m="act"] button { flex: 1; margin: 0; font-size: 14px; }
+      .m-cards td[data-m="hide"] { display: none; }
+      .m-cards td[data-m="title"]::before, .m-cards td[data-m="side"]::before, .m-cards td[data-m="act"]::before, .m-cards td[data-m="corner"]::before { display: none; }
+      #empModal form .grid-cols-2, #contactModal form .grid-cols-2, #contactModal form .grid-cols-3 { grid-template-columns: minmax(0, 1fr); }
+      [id$="Modal"] > div { max-height: 92vh; overflow-y: auto; }
+      .m-cards td label { min-height: 36px; }
+      #view-calendar .truncate { white-space: normal; }
+      [data-filter-slot] { width: 100%; }
+      #viewFilter { flex-wrap: nowrap; }
+      #viewFilter > div { flex: 1; min-width: 0; }
+      #globalEmpSearch { width: 100%; min-height: 44px; }
+      #historyScroll, #empHistScroll { max-height: none; }
+      #empHistoryModal > div { max-height: 88vh; overflow-y: auto; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -242,7 +297,7 @@
   <!-- Top Header -->
   <header id="appHeader" class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
     <div id="appHeaderBar" class="text-white">
-    <div class="max-w-[1800px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+    <div class="max-w-[1920px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <button onclick="toggleLeftSidebar()" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-white transition" title="좌측 메뉴 열기/접기">
           <i class="fa-solid fa-bars text-base" id="sidebarToggleIcon"></i>
@@ -266,13 +321,15 @@
         </div>
       </div>
 
-      <div id="mobileUserName" class="m-only text-sm text-slate-300 whitespace-nowrap ml-auto"></div>
+      <button type="button" onclick="openMyLeave()" class="m-only items-center gap-1.5 min-h-[44px] text-sm text-slate-300 whitespace-nowrap ml-auto"><span id="mobileUserName"></span><span id="mobileMyLeave" class="no-partner font-bold text-amber-300"></span></button>
 
       <!-- Right Controls: Logged-in User Info & Logout / My PIN Change -->
       <div class="flex items-center gap-2.5 flex-wrap m-hide">
         <div id="headerUserBadge" class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
           <span class="text-slate-400">로그인 대기중...</span>
         </div>
+
+        <button type="button" id="myLeaveBtn" onclick="openMyLeave()" class="no-partner px-3 py-1.5 rounded-lg text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-blue-500/50 transition whitespace-nowrap" title="내 연차 사용 기간과 사용 이력 보기"></button>
 
         <button onclick="openMyPinChangeModal()" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition whitespace-nowrap" title="내 로그인 비밀번호 변경">
           <i class="fa-solid fa-key mr-1 text-blue-400"></i>내 비번변경
@@ -286,40 +343,19 @@
 
     </div>
 
-    <!-- 접속자 내 정보 명확 표기 배너 -->
-    <div id="myInfoBanner" class="text-white bg-gradient-to-r from-slate-800 via-slate-800 to-blue-950 border-t border-slate-700/80">
-      <div class="max-w-[1800px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex items-center gap-3 flex-wrap" id="myInfoBannerContent"></div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <div class="relative">
-            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-            <input type="text" id="globalEmpSearch" oninput="handleGlobalSearch()" placeholder="이름·부서·사번 빠른 검색..." class="pl-7 pr-6 py-1 rounded-lg bg-slate-900/90 text-white border border-slate-600 text-xs w-48 focus:outline-none focus:border-blue-400" />
-            <button id="clearSearchBtn" onclick="clearGlobalSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
-              <i class="fa-solid fa-circle-xmark"></i>
-            </button>
-          </div>
-          <button id="onlyMeToggleBtn" onclick="toggleOnlyMeFilter()" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold border border-slate-600 transition flex items-center gap-1 whitespace-nowrap">
-            <i class="fa-solid fa-user-tag text-blue-400"></i><span id="onlyMeBtnText">내 정보만 보기 OFF</span>
-          </button>
-          <button onclick="openEmpHistoryModal(state.currentUser)" class="px-2.5 py-1 rounded-lg bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/30 font-semibold transition whitespace-nowrap">
-            <i class="fa-solid fa-clock-rotate-left mr-1"></i>내 사용이력
-          </button>
-        </div>
-      </div>
-    </div>
   </header>
 
   <!-- Body Wrapper -->
-  <div class="flex-1 flex max-w-[1800px] w-full mx-auto relative">
+  <div class="flex-1 flex max-w-[1920px] w-full mx-auto relative">
 
     <!-- [모바일] 메뉴 뒤 어두운 배경 -->
     <div id="sidebarBackdrop" onclick="toggleLeftSidebar()" style="display:none" class="fixed inset-0 z-40 bg-slate-900/60"></div>
 
     <!-- 좌측 탭 사이드바 -->
-    <aside id="leftSidebar" class="w-64 bg-slate-900 text-slate-200 shrink-0 border-r border-slate-800 flex flex-col justify-between min-h-[calc(100vh-110px)] select-none">
+    <aside id="leftSidebar" class="w-64 bg-slate-900 text-slate-200 shrink-0 border-r border-slate-800 flex flex-col justify-between min-h-[calc(100vh-68px)] select-none">
       <div class="p-3 space-y-1">
-        <div class="px-3 py-2 flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-          <span>메뉴 네비게이션</span>
+        <div class="px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-wider">
+          <span class="no-partner">휴가</span>
           <button onclick="toggleLeftSidebar()" class="text-slate-400 hover:text-white text-xs" title="사이드바 접기">
             <i class="fa-solid fa-angles-left"></i> 접기
           </button>
@@ -332,56 +368,57 @@
         </div>
 
         <button onclick="switchTab('calendar')" id="tab-calendar" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-bold bg-blue-600 text-white flex items-center justify-between transition">
-          <span class="flex items-center gap-2.5"><i class="fa-regular fa-calendar-check w-4 text-center"></i>월간 근태 캘린더</span>
-          <span class="text-[10px] px-1.5 py-0.5 bg-black/20 rounded">전체</span>
+          <span class="flex items-center gap-2.5"><i class="fa-regular fa-calendar-check w-4 text-center"></i>휴가 캘린더</span>
+          <span class="text-xs px-1.5 py-0.5 bg-black/20 rounded">전체</span>
+        </button>
+
+        <button onclick="openRequestMenu()" id="tab-request" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
+          <span class="flex items-center gap-2.5"><i class="fa-regular fa-paper-plane w-4 text-center text-amber-400"></i>휴가 신청</span>
+          <span id="pendingBadge" class="hidden px-2 py-0.5 text-xs rounded-full bg-amber-500 text-slate-950 font-extrabold">0</span>
         </button>
 
         <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
-          <span class="flex items-center gap-2.5"><i class="fa-solid fa-chart-pie w-4 text-center text-emerald-400"></i>연차 통합 대시보드</span>
-          <span class="text-[10px] px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded">전체</span>
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-chart-pie w-4 text-center text-emerald-400"></i><span data-leave-title>연차 현황</span></span>
+          <span class="admin-only text-xs px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded">전체</span>
         </button>
 
-        <button onclick="switchTab('request')" id="tab-request" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
-          <span class="flex items-center gap-2.5"><i class="fa-regular fa-paper-plane w-4 text-center text-amber-400"></i>연차 신청 · 결재현황</span>
-          <span id="pendingBadge" class="hidden px-2 py-0.5 text-[11px] rounded-full bg-amber-500 text-slate-950 font-extrabold">0</span>
-        </button>
-
-        <button onclick="switchTab('welfare')" id="tab-welfare" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
-          <span class="flex items-center gap-2.5"><i class="fa-solid fa-gift w-4 text-center text-pink-400"></i>사내 복지 · 생일</span>
-        </button>
-
+        <div class="no-partner px-3 pt-4 pb-1.5 text-xs font-bold text-slate-400">회사</div>
         <button onclick="switchTab('contacts')" id="tab-contacts" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
-          <span class="flex items-center gap-2.5"><i class="fa-regular fa-address-book w-4 text-center text-cyan-400"></i>임직원 비상연락망</span>
+          <span class="flex items-center gap-2.5"><i class="fa-regular fa-address-book w-4 text-center text-cyan-400"></i>연락처</span>
         </button>
 
         <button onclick="switchTab('org')" id="tab-org" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
           <span class="flex items-center gap-2.5"><i class="fa-solid fa-sitemap w-4 text-center text-indigo-400"></i>조직도</span>
         </button>
 
+        <button onclick="switchTab('welfare')" id="tab-welfare" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
+          <span class="flex items-center gap-2.5"><i class="fa-solid fa-gift w-4 text-center text-pink-400"></i>복지·생일</span>
+        </button>
+
         <!-- Admin Only Section -->
         <div id="adminSidebarSection" class="pt-4 mt-4 border-t border-slate-800 space-y-1 hidden">
-          <div class="px-3 py-1.5 text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-            <i class="no-partner fa-solid fa-crown"></i><span id="adminSectionLabel">지정 관리자 전용 메뉴</span>
+          <div class="px-3 py-1.5 text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="no-partner fa-solid fa-crown"></i><span id="adminSectionLabel">관리자</span>
           </div>
           <button onclick="switchTab('labor')" id="tab-labor" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-amber-200 hover:bg-amber-500/20 flex items-center justify-between transition">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-file-invoice w-4 text-center text-amber-400"></i>노무법인 월별제출</span>
-            <span class="no-partner text-[10px] px-1.5 py-0.5 bg-amber-500/20 text-amber-300 rounded">관리자</span>
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-file-invoice w-4 text-center text-amber-400"></i>노무법인 제출</span>
+            <span class="no-partner text-xs px-1.5 py-0.5 bg-amber-500/20 text-amber-300 rounded">관리자</span>
           </button>
           <!-- [근로계약] 신규 메뉴 -->
           <button onclick="switchTab('contract')" id="tab-contract" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-amber-200 hover:bg-amber-500/20 flex items-center justify-between transition">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-file-signature w-4 text-center text-amber-400"></i>근로계약 갱신 관리</span>
-            <span id="contractBadge" class="hidden px-2 py-0.5 text-[11px] rounded-full bg-rose-500 text-white font-extrabold" title="만료되었거나 갱신이 임박한 계약 수">0</span>
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-file-signature w-4 text-center text-amber-400"></i>근로계약</span>
+            <span id="contractBadge" class="hidden px-2 py-0.5 text-xs rounded-full bg-rose-500 text-white font-extrabold" title="만료되었거나 갱신이 임박한 계약 수">0</span>
           </button>
           <button onclick="switchTab('adminEmp')" id="tab-adminEmp" class="nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-medium text-amber-200 hover:bg-amber-500/20 flex items-center justify-between transition">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-users-gear w-4 text-center text-amber-400"></i>기초데이터 · 관리자선정</span>
-            <span class="text-[10px] px-1.5 py-0.5 bg-amber-500/20 text-amber-300 rounded">관리자</span>
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-users-gear w-4 text-center text-amber-400"></i>직원·설정</span>
+            <span class="text-xs px-1.5 py-0.5 bg-amber-500/20 text-amber-300 rounded">관리자</span>
           </button>
         </div>
       </div>
 
       <!-- [모바일] 상단에서 옮겨 온 내 계정 메뉴 -->
       <div class="m-only flex-col gap-2 px-3 pt-3 text-sm">
-        <button onclick="toggleLeftSidebar(); openEmpHistoryModal(state.currentUser)" class="no-partner w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-clock-rotate-left w-4 mr-2 text-blue-400"></i>내 사용이력</button>
+        <button onclick="toggleLeftSidebar(); openMyLeave()" class="no-partner w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-clock-rotate-left w-4 mr-2 text-blue-400"></i>내 연차</button>
         <button onclick="toggleLeftSidebar(); openMyPinChangeModal()" class="w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-key w-4 mr-2 text-blue-400"></i>내 비번변경</button>
         <button id="installAppBtn" onclick="toggleLeftSidebar(); installApp()" class="w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-mobile-screen-button w-4 mr-2 text-blue-400"></i>앱으로 설치</button>
         <button onclick="toggleLeftSidebar(); logoutAndOpenLoginModal()" class="w-full px-3.5 py-3 rounded-xl bg-blue-600 text-left font-bold"><i class="fa-solid fa-right-from-bracket w-4 mr-2"></i>계정전환 / 로그아웃</button>
@@ -392,7 +429,7 @@
           <span>접속 계정 권한</span>
           <span id="sidebarRoleBadge"></span>
         </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed" id="sidebarRoleDesc"></p>
+        <p class="text-xs text-slate-400 leading-relaxed" id="sidebarRoleDesc"></p>
       </div>
     </aside>
 
@@ -412,12 +449,12 @@
 
       <!-- 1. 월간 근태 캘린더 -->
       <section id="view-calendar" class="space-y-5">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div id="calTop" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <div class="lg:col-span-5 bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
             <div class="flex items-center justify-between">
               <div>
                 <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">조회 연월</span>
-                <h2 class="text-lg font-bold text-slate-800 mt-0.5">전 직원 월간 근태 캘린더</h2>
+                <h2 class="text-lg font-bold text-slate-800 mt-0.5">휴가 캘린더</h2>
               </div>
               <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">
                 <i class="fa-solid fa-eye mr-1"></i>읽기 전용
@@ -441,17 +478,20 @@
                 <i class="fa-regular fa-calendar-plus mr-1"></i>휴가 신청하기
               </button>
             </div>
-            <p class="text-[11px] text-slate-500 mt-2" id="calRefExplain"></p>
+            <p class="text-xs text-slate-500 mt-2" id="calRefExplain"></p>
           </div>
 
-          <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <!-- [모바일] 옆으로 긴 표 대신 작은 달력과 그날 쉬는 사람 -->
+          <div id="calMobile" class="m-only flex-col bg-white p-3 rounded-xl shadow-sm border border-slate-200"></div>
+
+          <div id="calKpis" class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
               <div class="text-xs text-slate-500 font-medium">오늘 날짜</div>
               <div class="text-base font-bold text-slate-800 mt-1" id="kpiTodayDate">-</div>
               <div class="text-xs text-emerald-600 mt-2 font-medium" id="kpiActiveCount">재직 인원 13명</div>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-              <div class="text-xs text-slate-500 font-medium">이달 연차 초기갱신(N주년)</div>
+              <div class="text-xs text-slate-500 font-medium">이달 새 연차 발생</div>
               <div class="text-xl font-bold text-emerald-600 mt-1" id="kpiAnnivCount">0명</div>
               <div class="text-xs text-slate-500 mt-1 truncate" id="kpiAnnivNames">-</div>
             </div>
@@ -469,20 +509,30 @@
         </div>
 
         <div class="bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div class="flex items-center gap-2.5 flex-wrap">
+          <div data-filter-slot><div id="viewFilter" class="flex items-center gap-2 flex-wrap">
+              <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="globalEmpSearch" oninput="handleGlobalSearch()" placeholder="이름·부서·사번 검색" class="pl-7 pr-7 py-2 rounded-lg bg-white text-slate-800 border border-slate-300 text-xs w-44 focus:outline-none focus:border-blue-500" />
+                <button id="clearSearchBtn" onclick="clearGlobalSearch()" aria-label="검색 지우기" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  <i class="fa-solid fa-circle-xmark"></i>
+                </button>
+              </div>
+              <button id="onlyMeToggleBtn" onclick="toggleOnlyMeFilter()" class="px-3 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold border border-slate-300 transition whitespace-nowrap">나만 보기</button>
+            </div></div>
+          <div class="m-hide flex items-center gap-2.5 flex-wrap">
             <span class="font-bold text-slate-700"><i class="fa-solid fa-arrow-down-a-z mr-1 text-blue-600"></i>정렬:</span>
             <button onclick="sortMyView('id')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 font-semibold transition">사번순 정렬</button>
             <button onclick="sortMyView('joinDate')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 font-semibold transition">입사일순</button>
             <button onclick="sortMyView('dept')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 font-semibold transition">부서순</button>
             <button onclick="sortMyView('name')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 font-semibold transition">이름순</button>
           </div>
-          <div class="flex items-center gap-3 flex-wrap" id="calendarLegendContainer"></div>
+          <div class="m-hide flex items-center gap-3 flex-wrap" id="calendarLegendContainer"></div>
         </div>
 
-        <div id="calendarHolidayBadges" class="flex items-center gap-2 flex-wrap text-xs"></div>
+        <div id="calendarHolidayBadges" class="m-hide flex items-center gap-2 flex-wrap text-xs"></div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="overflow-x-auto custom-scrollbar">
+        <div class="m-hide bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div id="calScrollBox" class="overflow-x-auto custom-scrollbar">
             <table class="w-full text-xs border-collapse" id="matrixCalendarTable">
               <thead id="matrixCalendarHead" class="bg-slate-800 text-white"></thead>
               <tbody id="matrixCalendarBody" class="divide-y divide-slate-200"></tbody>
@@ -495,9 +545,9 @@
       <section id="view-dashboard" class="hidden space-y-5">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">매년 입사기념일(N주년) 기준 연차 자동 초기화 반영</span>
-            <h2 class="text-lg font-bold text-slate-800 mt-0.5">전 직원 연차 통합 대시보드</h2>
-            <p class="text-xs text-slate-500 mt-1">1년 이상 재직자는 매년 입사기념일마다 이전 주기 사용분이 초기화되고 해당 주기의 신규 연차(15일+근속가산)가 새로 부여됩니다.</p>
+            <span class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">입사기념일 기준 자동 계산</span>
+            <h2 class="text-lg font-bold text-slate-800 mt-0.5"><span data-leave-title>연차 현황</span></h2>
+            <p class="text-xs text-slate-500 mt-1">입사 1년이 지나면 해마다 입사기념일에 지난 연차가 없어지고 새 연차(15일+근속 가산)가 생깁니다.</p>
           </div>
           <div class="flex items-center gap-3 flex-wrap">
             <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 text-xs">
@@ -516,7 +566,7 @@
               <input type="date" id="dashRefDateInput" value="2026-10-31" onchange="renderDashboardView()" class="bg-white px-2 py-1 rounded border border-blue-300 font-bold text-blue-800" />
             </div>
 
-            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer bg-slate-100 px-2.5 py-2 rounded-lg">
+            <label class="admin-only inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer bg-slate-100 px-2.5 py-2 rounded-lg">
               <input type="checkbox" id="showExemptToggle" onchange="renderDashboardView()" class="rounded text-blue-600" />
               <span>연차제외자(임원/약사) 표시</span>
             </label>
@@ -528,7 +578,7 @@
           </div>
         </div>
 
-        <div class="bg-white px-4 py-2.5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="admin-only bg-white px-4 py-2.5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-bold text-slate-700">목록 정렬:</span>
             <button onclick="sortMyView('id')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 font-semibold">사번순 정렬</button>
@@ -536,26 +586,27 @@
             <button onclick="sortMyView('dept')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 font-semibold">부서순</button>
             <button onclick="sortMyView('name')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-100 font-semibold">이름순</button>
           </div>
+          <div data-filter-slot></div>
         </div>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="overflow-x-auto custom-scrollbar">
-            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <table class="m-cards w-full text-xs sm:text-sm text-left border-collapse">
               <thead class="bg-slate-800 text-white text-xs uppercase">
                 <tr>
-                  <th class="py-3 px-3">사번</th>
-                  <th class="py-3 px-4">성함</th>
+                  <th data-m="side" class="py-3 px-3">사번</th>
+                  <th data-m="title" class="py-3 px-4">성함</th>
                   <th class="py-3 px-4">부서</th>
                   <th class="py-3 px-3">직함</th>
-                  <th class="py-3 px-4">입사일자</th>
-                  <th class="py-3 px-3 text-center">현재 연차주기</th>
-                  <th class="py-3 px-4">근속기간</th>
-                  <th class="py-3 px-3 text-right">1년미만 발생/잔여</th>
-                  <th class="py-3 px-3 text-right">이번주기 발생</th>
-                  <th class="py-3 px-3 text-right">이번주기 사용</th>
-                  <th class="py-3 px-4 text-right bg-blue-900">현재 유효 잔여연차</th>
-                  <th class="py-3 px-3 text-center">상태</th>
-                  <th class="py-3 px-3 text-center">상세내역</th>
+                  <th data-m="hide" class="py-3 px-4">입사일자</th>
+                  <th data-m="last" class="py-3 px-3 text-center">연차 사용 기간</th>
+                  <th data-m="hide" class="py-3 px-4">근속기간</th>
+                  <th class="py-3 px-3 text-right">1년 미만 발생/남음</th>
+                  <th data-m="late" class="py-3 px-3 text-right">발생</th>
+                  <th data-m="late" class="py-3 px-3 text-right">사용</th>
+                  <th data-m="late" class="py-3 px-4 text-right bg-blue-900">남은 연차</th>
+                  <th data-m="hide" class="py-3 px-3 text-center">상태</th>
+                  <th data-m="act" class="py-3 px-3 text-center">상세내역</th>
                 </tr>
               </thead>
               <tbody id="dashboardTableBody" class="divide-y divide-slate-200"></tbody>
@@ -565,16 +616,21 @@
       </section>
 
       <!-- 3. 연차 신청 및 전자결재 -->
-      <section id="view-request" class="hidden space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div id="reqCard" class="lg:col-span-5 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <section id="view-request" class="hidden space-y-5">
+        <div role="tablist" class="flex sm:inline-flex rounded-xl bg-slate-200/70 p-1 text-sm font-bold">
+          <button type="button" role="tab" id="reqTab-apply" onclick="setReqTab('apply')" class="flex-1 sm:flex-none px-6 py-2 rounded-lg whitespace-nowrap">신청</button>
+          <button type="button" role="tab" id="reqTab-approve" onclick="setReqTab('approve')" class="admin-only flex-1 sm:flex-none px-6 py-2 rounded-lg whitespace-nowrap">승인 <span id="reqTabCount" class="hidden ml-1 px-2 py-0.5 text-xs rounded-full bg-amber-500 text-slate-950"></span></button>
+          <button type="button" role="tab" id="reqTab-history" onclick="setReqTab('history')" class="flex-1 sm:flex-none px-6 py-2 rounded-lg whitespace-nowrap">이력</button>
+        </div>
+        <div id="reqPane-apply" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div id="reqCard" class="lg:col-span-5 2xl:col-span-8 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
             <div id="reqHead" class="border-b border-slate-100 pb-3 flex items-center justify-between">
               <div>
                 <span class="text-xs font-semibold text-amber-600 uppercase m-hide">휴가 신청서</span>
                 <h3 class="text-base font-bold text-slate-800 mt-0.5"><span class="m-hide">달력에서 신청할 날짜를 모두 선택하세요</span><span class="m-only req-title">휴가 신청서</span></h3>
               </div>
               <div class="text-right">
-                <span class="text-xs text-slate-500" id="reqRemainLabel">나의 유효 잔여연차</span>
+                <span class="text-xs text-slate-500" id="reqRemainLabel">내 남은 연차</span>
                 <div class="text-lg font-bold text-blue-600" id="reqMyRemainDays">- 일</div>
               </div>
             </div>
@@ -585,11 +641,11 @@
                 <div class="text-sm font-bold text-slate-800" id="miniCalTitle">2026년 10월</div>
                 <button type="button" aria-label="다음 달" onclick="changeMiniCal(1)" class="cal-nav p-1.5 hover:bg-slate-200 rounded text-slate-600"><i class="fa-solid fa-chevron-right text-xs"></i></button>
               </div>
-              <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-500 mb-1">
+              <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-500 mb-1">
                 <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-500">토</div>
               </div>
               <div id="miniCalGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
-              <div class="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+              <div class="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
                 <span>여러 날을 고를 수 있고, 다시 누르면 해제됩니다.</span>
                 <button type="button" onclick="clearSelectedDates()" class="text-rose-600 hover:underline font-semibold">전체 선택해제</button>
               </div>
@@ -600,7 +656,7 @@
                 <div id="reqApplicantBox">
                   <div class="flex items-center justify-between mb-1">
                     <label class="block text-xs font-semibold text-slate-600">신청자 (접속 계정)</label>
-                    <span id="reqApplicantLockLabel" class="text-[10px] text-blue-600 font-semibold">본인 고정</span>
+                    <span id="reqApplicantLockLabel" class="text-xs text-blue-600 font-semibold">본인 고정</span>
                   </div>
                   <!-- 값은 아래 숨긴 선택칸에 보관하고, 화면에서는 검색창으로 고름 -->
                   <select id="reqEmpName" onchange="updateReqMyRemain()" class="hidden" aria-hidden="true" tabindex="-1"></select>
@@ -609,7 +665,7 @@
                 <div id="reqDirectBox">
                   <label class="block text-xs font-semibold text-slate-600 mb-1">날짜 직접 추가</label>
                   <div class="flex gap-1">
-                    <input type="date" id="reqDirectDateInput" value="" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 font-mono text-xs" />
+                    <input type="date" id="reqDirectDateInput" value="" class="flex-1 min-w-0 px-2.5 py-2 rounded-lg border border-slate-300 font-mono text-xs" />
                     <button type="button" onclick="addDirectDateToSelection()" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-bold whitespace-nowrap">+추가</button>
                   </div>
                 </div>
@@ -618,7 +674,7 @@
               <div id="reqPickedBox" class="p-3 rounded-xl bg-blue-50/70 border border-blue-200">
                 <div class="flex items-center justify-between mb-1.5">
                   <span class="text-xs font-bold text-blue-900">선택된 신청 일자 (<span id="selectedDateCount">1</span>일)</span>
-                  <span class="text-[11px] text-blue-700 font-semibold" id="totalDeductionSummary">총 1.0일 차감 예정</span>
+                  <span class="text-xs text-blue-700 font-semibold" id="totalDeductionSummary">총 1.0일 차감 예정</span>
                 </div>
                 <div id="selectedDatesChipContainer" class="flex flex-wrap gap-1.5"></div>
               </div>
@@ -627,7 +683,7 @@
                 <div id="reqTypeBox">
                   <div class="flex items-center justify-between mb-1">
                     <label class="block text-xs font-semibold text-slate-600">휴가 구분</label>
-                    <button type="button" onclick="openLeaveTypeModal()" class="admin-only text-[11px] font-bold text-blue-600 hover:text-blue-800 underline">
+                    <button type="button" onclick="openLeaveTypeModal()" class="admin-only text-xs font-bold text-blue-600 hover:text-blue-800 underline">
                       + 휴가 구분 추가/관리
                     </button>
                   </div>
@@ -650,78 +706,78 @@
                 <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow transition flex items-center justify-center gap-2">
                   <i class="fa-regular fa-paper-plane"></i>휴가 신청하기
                 </button>
-                <p class="m-hide text-[11px] text-slate-400 mt-1.5 text-center">※ 상신 후 지정 관리자(팀장/임원) 승인이 완료되면 전 직원 화면에 실시간 반영됩니다.</p>
+                <p class="m-hide text-xs text-slate-400 mt-1.5 text-center">관리자가 승인하면 전 직원 캘린더에 표시됩니다.</p>
               </div>
             </form>
           </div>
 
-          <div class="lg:col-span-7 space-y-5">
-            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div>
-                  <h3 class="text-base font-bold text-slate-800">승인 대기 중인 휴가 신청건</h3>
-                </div>
-                <span id="adminApproveHint" class="text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-600"></span>
-              </div>
-              <div class="overflow-x-auto">
-                <table id="pendingTable" class="w-full text-xs text-left border-collapse">
-                  <thead class="bg-slate-100 text-slate-700 uppercase">
-                    <tr>
-                      <th class="py-2.5 px-3">사용일자</th>
-                      <th class="py-2.5 px-3">신청자</th>
-                      <th class="py-2.5 px-3">부서</th>
-                      <th class="py-2.5 px-3">휴가구분</th>
-                      <th class="py-2.5 px-3 text-right">차감일수</th>
-                      <th class="py-2.5 px-3">사유</th>
-                      <th class="py-2.5 px-3 text-center">결재상태</th>
-                      <th class="py-2.5 px-3 text-center">결재처리</th>
-                    </tr>
-                  </thead>
-                  <tbody id="pendingTableBody" class="divide-y divide-slate-200"></tbody>
-                </table>
-              </div>
-            </div>
+          <div id="reqMineBox" class="lg:col-span-7 2xl:col-span-4 self-start bg-white p-5 rounded-xl shadow-sm border border-slate-200"></div>
+        </div>
 
-            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <h3 class="text-base font-bold text-slate-800">전체 휴가 사용/결재 이력</h3>
-                  <p class="text-xs text-slate-500">직원별, 연도별, 월별로 승인 완료된 휴가 기록을 검색할 수 있습니다.</p>
-                </div>
-                <div class="flex items-center gap-2 flex-wrap">
-                  <select id="historyFilterEmp" onchange="renderRequestView()" class="text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg">
-                    <option value="ALL">전체 직원</option>
-                  </select>
-                  <select id="historyFilterYear" onchange="renderRequestView()" class="text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg">
-                    <option value="ALL">전체 연도</option>
-                  </select>
-                  <select id="historyFilterMonth" onchange="renderRequestView()" class="text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg">
-                    <option value="ALL">전체 월</option>
-                    <option value="01">1월</option><option value="02">2월</option><option value="03">3월</option>
-                    <option value="04">4월</option><option value="05">5월</option><option value="06">6월</option>
-                    <option value="07">7월</option><option value="08">8월</option><option value="09">9월</option>
-                    <option value="10" selected>10월</option><option value="11">11월</option><option value="12">12월</option>
-                  </select>
-                </div>
-              </div>
-              <div class="max-h-[420px] overflow-y-auto custom-scrollbar border border-slate-200 rounded-lg">
-                <table class="w-full text-xs text-left border-collapse">
-                  <thead class="bg-slate-800 text-white sticky top-0">
-                    <tr>
-                      <th class="py-2.5 px-3">사용일자</th>
-                      <th class="py-2.5 px-3">성함</th>
-                      <th class="py-2.5 px-3">부서</th>
-                      <th class="py-2.5 px-3">구분</th>
-                      <th class="py-2.5 px-3 text-right">차감일수</th>
-                      <th class="py-2.5 px-3">사유/비고</th>
-                      <th class="py-2.5 px-3 text-center">상태</th>
-                      <th class="py-2.5 px-3 text-center admin-col hidden">관리</th>
-                    </tr>
-                  </thead>
-                  <tbody id="historyTableBody" class="divide-y divide-slate-200"></tbody>
-                </table>
-              </div>
+        <div id="reqPane-approve" class="hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">승인할 휴가 신청</h3>
             </div>
+            <span id="adminApproveHint" class="text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-600"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table id="pendingTable" class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-700 uppercase">
+                <tr>
+                  <th class="py-2.5 px-3">사용일자</th>
+                  <th class="py-2.5 px-3">신청자</th>
+                  <th class="py-2.5 px-3">부서</th>
+                  <th class="py-2.5 px-3">휴가구분</th>
+                  <th class="py-2.5 px-3 text-right">차감일수</th>
+                  <th class="py-2.5 px-3">사유</th>
+                  <th class="py-2.5 px-3 text-center">상태</th>
+                  <th class="py-2.5 px-3 text-center">처리</th>
+                </tr>
+              </thead>
+              <tbody id="pendingTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="reqPane-history" class="hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">휴가 이력</h3>
+              <p class="text-xs text-slate-500">직원, 연도, 월을 골라 볼 수 있습니다.</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="historyFilterEmp" onchange="renderRequestView()" class="text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg">
+                <option value="ALL">전체 직원</option>
+              </select>
+              <select id="historyFilterYear" onchange="renderRequestView()" class="text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg">
+                <option value="ALL">전체 연도</option>
+              </select>
+              <select id="historyFilterMonth" onchange="renderRequestView()" class="text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg">
+                <option value="ALL">전체 월</option>
+                <option value="01">1월</option><option value="02">2월</option><option value="03">3월</option>
+                <option value="04">4월</option><option value="05">5월</option><option value="06">6월</option>
+                <option value="07">7월</option><option value="08">8월</option><option value="09">9월</option>
+                <option value="10" selected>10월</option><option value="11">11월</option><option value="12">12월</option>
+              </select>
+            </div>
+          </div>
+          <div id="historyScroll" class="max-h-[65vh] overflow-y-auto custom-scrollbar border border-slate-200 rounded-lg">
+            <table class="m-cards w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-800 text-white sticky top-0">
+                <tr>
+                  <th class="py-2.5 px-3">사용일자</th>
+                  <th data-m="title" class="py-2.5 px-3">성함</th>
+                  <th data-m="late" class="py-2.5 px-3">부서</th>
+                  <th class="py-2.5 px-3">구분</th>
+                  <th class="py-2.5 px-3 text-right">차감일수</th>
+                  <th data-m="long" class="py-2.5 px-3">사유/비고</th>
+                  <th data-m="side" class="py-2.5 px-3 text-center">상태</th>
+                  <th data-m="corner" class="py-2.5 px-3 text-center admin-col hidden">관리</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -785,7 +841,7 @@
       <section id="view-contacts" class="hidden space-y-5">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 class="text-lg font-bold text-slate-800 mt-0.5">유안메디 임직원 비상연락망 및 법인 정보</h2>
+            <h2 class="text-lg font-bold text-slate-800 mt-0.5">연락처</h2>
             <p class="text-xs text-slate-500 mt-1">본사 주소: 경기도 하남시 덕풍로 65번길 22, 3층 | TEL: 031-795-5444 | FAX: 031-794-7444 | E-mail: uanmedi@naver.com</p>
           </div>
           <div id="contactTools" class="flex items-center gap-2 flex-wrap">
@@ -910,11 +966,11 @@
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="overflow-x-auto">
-            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <table class="m-cards w-full text-xs sm:text-sm text-left border-collapse">
               <thead class="bg-slate-800 text-white text-xs">
                 <tr>
-                  <th class="py-3 px-4">사번</th>
-                  <th class="py-3 px-4">성함</th>
+                  <th data-m="side" class="py-3 px-4">사번</th>
+                  <th data-m="title" class="py-3 px-4">성함</th>
                   <th class="py-3 px-4">부서</th>
                   <th class="py-3 px-4">직함</th>
                   <th class="py-3 px-4">입사일자</th>
@@ -922,7 +978,7 @@
                   <th class="py-3 px-4 text-right">당월 사용연차</th>
                   <th class="py-3 px-4 text-right bg-blue-900">당월 실근무일수</th>
                   <th class="py-3 px-4 text-right">당월 말 잔여연차</th>
-                  <th class="py-3 px-4">비고 (입·퇴사/주기갱신/복지휴가)</th>
+                  <th data-m="long" class="py-3 px-4">비고 (입·퇴사/주기갱신/복지휴가)</th>
                 </tr>
               </thead>
               <tbody id="laborTableBody" class="divide-y divide-slate-200"></tbody>
@@ -936,7 +992,7 @@
         <div class="bg-amber-50 border border-amber-200 p-5 rounded-xl flex flex-wrap items-center justify-between gap-4">
           <div>
             <span class="text-xs font-bold text-amber-700 uppercase"><i class="fa-solid fa-shield-halved mr-1"></i>지정 관리자 전용</span>
-            <h2 class="text-lg font-bold text-slate-900 mt-0.5">근로계약 갱신 관리</h2>
+            <h2 class="text-lg font-bold text-slate-900 mt-0.5">근로계약</h2>
             <p class="text-xs text-slate-600 mt-1">직원별 근로계약 기간을 등록·수정합니다. 계약 종료일이 알림 기준 안으로 들어오면 메뉴 배지·상단 안내·로그인 알림으로 알려드립니다.</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap text-xs">
@@ -982,20 +1038,20 @@
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="overflow-x-auto custom-scrollbar">
-            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <table class="m-cards w-full text-xs sm:text-sm text-left border-collapse">
               <thead class="bg-slate-800 text-white text-xs">
                 <tr>
-                  <th class="py-3 px-3">사번</th>
-                  <th class="py-3 px-3">성함</th>
-                  <th class="py-3 px-3">부서 · 직함</th>
-                  <th class="py-3 px-3">입사일자</th>
-                  <th class="py-3 px-3">계약 구분</th>
-                  <th class="py-3 px-3">계약 시작일</th>
-                  <th class="py-3 px-3">계약 종료일</th>
-                  <th class="py-3 px-3 text-center">남은 기간</th>
-                  <th class="py-3 px-3 text-center">상태</th>
-                  <th class="py-3 px-3">메모</th>
-                  <th class="py-3 px-3 text-center">관리</th>
+                  <th data-m="side" class="py-3 px-3">사번</th>
+                  <th data-m="title" class="py-3 px-3">성함</th>
+                  <th data-m="half" class="py-3 px-3">부서 · 직함</th>
+                  <th data-m="half" class="py-3 px-3">입사일자</th>
+                  <th data-m="half" class="py-3 px-3">계약 구분</th>
+                  <th data-m="late" class="py-3 px-3">계약 시작일</th>
+                  <th data-m="late" class="py-3 px-3">계약 종료일</th>
+                  <th data-m="late" class="py-3 px-3 text-center">남은 기간</th>
+                  <th data-m="half" class="py-3 px-3 text-center">상태</th>
+                  <th data-m="last" class="py-3 px-3">메모</th>
+                  <th data-m="act" class="py-3 px-3 text-center">관리</th>
                 </tr>
               </thead>
               <tbody id="contractTableBody" class="divide-y divide-slate-200"></tbody>
@@ -1003,10 +1059,10 @@
           </div>
         </div>
 
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-[11px] text-slate-600 leading-relaxed space-y-1">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-600 leading-relaxed space-y-1">
           <p><b>[수정]</b> 지금 계약의 날짜·구분·메모를 고칩니다. (잘못 입력한 내용을 바로잡을 때)</p>
           <p><b>[갱신]</b> 지금 계약을 <b>이력</b>으로 넘기고, 다음 계약 기간을 새로 등록합니다. (시작일은 이전 종료일 다음 날로 자동 입력)</p>
-          <p><b>[갱신관리 제외]</b> 대표이사 등 갱신 알림이 필요 없는 사람은 [기초데이터 · 관리자선정] 표의 <b>갱신관리 제외</b> 칸에 체크하세요. 알림·숫자에서 빠지고, 위 [갱신관리 제외자 표시]를 켜면 다시 볼 수 있습니다.</p>
+          <p><b>[갱신관리 제외]</b> 대표이사 등 갱신 알림이 필요 없는 사람은 [직원·설정] 표의 <b>갱신관리 제외</b> 칸에 체크하세요. 알림·숫자에서 빠지고, 위 [갱신관리 제외자 표시]를 켜면 다시 볼 수 있습니다.</p>
           <p><b>[📅]</b> 구글 캘린더에 "갱신 알림 일정"을 만듭니다. 이 사이트는 <b>열어야만</b> 알림이 보이므로, 휴대폰 알림이 필요하면 캘린더에 등록해 두세요.</p>
         </div>
       </section>
@@ -1014,16 +1070,17 @@
       <!-- 7. 기초 데이터 & 관리자 선정 관리 -->
       <section id="view-adminEmp" class="hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-8 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <div class="lg:col-span-8 2xl:col-span-9 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h3 class="text-base font-bold text-slate-800">임직원 인사정보 · 관리자 선정(👑) · 연차제외 설정</h3>
                 <p class="text-xs text-slate-500 mt-0.5">아래 표에서 <strong>[👑 관리자 선정]</strong>에 체크하거나 <strong>[수정]</strong> 버튼에서 변경 후 저장하면 실시간으로 반영됩니다.</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <button onclick="sortEmployees('id')" class="px-3 py-1.5 bg-slate-100 hover:bg-blue-100 text-slate-700 text-xs font-bold rounded-lg">
                   <i class="fa-solid fa-arrow-down-1-9 mr-1"></i>사번순 정렬
                 </button>
+                <button onclick="copyAllLoginEmails()" class="m-only items-center px-3 bg-slate-100 text-slate-700 text-xs font-bold rounded-lg">계정주소 전체 복사</button>
                 <button onclick="openEmpModal(-1)" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">
                   <i class="fa-solid fa-user-plus mr-1"></i>신규 직원 등록
                 </button>
@@ -1031,20 +1088,20 @@
             </div>
 
             <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left border-collapse">
+              <table class="m-cards w-full text-xs text-left border-collapse">
                 <thead class="bg-slate-100 text-slate-700">
                   <tr>
-                    <th class="py-2.5 px-2 text-center">순서</th>
+                    <th data-m="side" class="py-2.5 px-2 text-center">순서</th>
                     <th class="py-2.5 px-3">사번</th>
-                    <th class="py-2.5 px-3">성함</th>
-                    <th class="py-2.5 px-3">부서/직함</th>
+                    <th data-m="title" class="py-2.5 px-3">성함</th>
+                    <th data-m="long" class="py-2.5 px-3">부서/직함</th>
                     <th class="py-2.5 px-3">입사일자</th>
-                    <th class="py-2.5 px-3 text-center">로그인 계정 <button type="button" onclick="copyAllLoginEmails()" class="ml-1 px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold" title="재직자 전체 이름·계정주소 복사">전체복사</button></th>
+                    <th data-m="long" class="py-2.5 px-3 text-center">로그인 계정 <button type="button" onclick="copyAllLoginEmails()" class="ml-1 px-1.5 py-0.5 rounded bg-blue-600 text-white text-xs font-bold" title="재직자 전체 이름·계정주소 복사">전체복사</button></th>
                     <th class="py-2.5 px-3 text-center bg-amber-100/70 text-amber-900">👑 관리자 선정</th>
                     <th class="py-2.5 px-3 text-center">연차제외</th>
                     <th class="py-2.5 px-3 text-center">갱신관리 제외</th>
-                    <th class="py-2.5 px-3 text-center">상태</th>
-                    <th class="py-2.5 px-3 text-center">수정/삭제</th>
+                    <th data-m="half" class="py-2.5 px-3 text-center">상태</th>
+                    <th data-m="act" class="py-2.5 px-3 text-center">수정/삭제</th>
                   </tr>
                 </thead>
                 <tbody id="adminEmpTableBody" class="divide-y divide-slate-200"></tbody>
@@ -1055,7 +1112,7 @@
             <div class="border-t border-slate-200 pt-4 space-y-3">
               <div>
                 <h3 class="text-base font-bold text-slate-800">외부 기관 계정 (노무법인 등)</h3>
-                <p class="text-xs text-slate-500 mt-0.5 allow-wrap">[노무법인 월별제출] 화면만 볼 수 있고 수정은 할 수 없습니다. 연락처·주소·생일·휴가 사유·근로계약은 전달되지 않습니다. 아이디와 비밀번호로만 로그인합니다.</p>
+                <p class="text-xs text-slate-500 mt-0.5 allow-wrap">[노무법인 제출] 화면만 볼 수 있고 수정은 할 수 없습니다. 연락처·주소·생일·휴가 사유·근로계약은 전달되지 않습니다. 아이디와 비밀번호로만 로그인합니다.</p>
               </div>
               <form onsubmit="addPartner(event)" class="flex gap-2 text-xs max-w-md">
                 <input type="text" id="newPartnerName" required maxlength="30" placeholder="로그인 아이디로 쓸 기관명" class="flex-1 min-w-0 px-2.5 py-1.5 border border-slate-300 rounded-lg" />
@@ -1065,7 +1122,7 @@
             </div>
           </div>
 
-          <div class="lg:col-span-4 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <div class="lg:col-span-4 2xl:col-span-3 bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
             <div class="border-b border-slate-100 pb-3">
               <h3 class="text-base font-bold text-slate-800">법정공휴일 및 회사 기념일 관리</h3>
               <p class="text-xs text-slate-500">2027년 이후에도 연도별 기본 공휴일을 원클릭 생성하거나 개별 추가할 수 있습니다.</p>
@@ -1156,7 +1213,7 @@
           </div>
           <div>
             <h3 class="text-base font-bold text-slate-900">유안메디 임직원 계정 로그인</h3>
-            <p class="text-[11px] text-slate-500">본인 계정으로 로그인해야 연차 신청 및 열람이 가능합니다.</p>
+            <p class="text-xs text-slate-500">본인 계정으로 로그인해야 연차 신청 및 열람이 가능합니다.</p>
           </div>
         </div>
         <button id="loginModalCloseBtn" onclick="closeLoginModal()" class="hidden text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
@@ -1170,7 +1227,7 @@
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">비밀번호</label>
           <input type="password" id="loginPinInput" required autocomplete="current-password" placeholder="비밀번호 (6자리 이상)" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-mono text-center text-base tracking-widest focus:outline-none focus:border-blue-500" />
-          <p class="text-[11px] text-slate-500 mt-1 text-center" id="loginPinHintText">
+          <p class="text-xs text-slate-500 mt-1 text-center" id="loginPinHintText">
             * 처음 비밀번호는 관리자에게 안내받으세요. 로그인 후 [내 비번변경]에서 바꿀 수 있습니다.
           </p>
         </div>
@@ -1178,7 +1235,7 @@
         <!-- [로그인 유지] -->
         <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
           <input type="checkbox" id="keepLoginChk" onchange="applyLoginPersistence()" class="mt-0.5 w-4 h-4 rounded text-blue-600" />
-          <span><b class="text-slate-800">이 기기에서 로그인 유지</b><br><span class="text-[11px] text-slate-500">본인 휴대폰에서만 켜세요. 여러 명이 쓰는 PC에서는 끄면 창을 닫을 때 로그아웃됩니다.</span></span>
+          <span><b class="text-slate-800">이 기기에서 로그인 유지</b><br><span class="text-xs text-slate-500">본인 휴대폰에서만 켜세요. 여러 명이 쓰는 PC에서는 끄면 창을 닫을 때 로그아웃됩니다.</span></span>
         </label>
 
         <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0038c7] hover:bg-blue-800 text-white font-bold shadow transition">
@@ -1252,15 +1309,15 @@
 
       <form onsubmit="addCustomLeaveType(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
         <div class="sm:col-span-4">
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">휴가 구분명</label>
+          <label class="block text-xs font-bold text-slate-600 mb-1">휴가 구분명</label>
           <input type="text" id="newLtName" required placeholder="예: 여름휴가" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white" />
         </div>
         <div class="sm:col-span-3">
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">차감일수</label>
+          <label class="block text-xs font-bold text-slate-600 mb-1">차감일수</label>
           <input type="number" step="0.25" min="0" max="30" id="newLtDays" required value="0" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-bold" />
         </div>
         <div class="sm:col-span-3">
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">달력 색상</label>
+          <label class="block text-xs font-bold text-slate-600 mb-1">달력 색상</label>
           <select id="newLtColor" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold">
             <option value="blue">파랑 (연차형)</option>
             <option value="sky">하늘 (반차형)</option>
@@ -1276,13 +1333,13 @@
       </form>
 
       <div class="max-h-64 overflow-y-auto custom-scrollbar border border-slate-200 rounded-xl">
-        <table class="w-full text-xs text-left border-collapse">
+        <table class="m-cards w-full text-xs text-left border-collapse">
           <thead class="bg-slate-800 text-white sticky top-0">
             <tr>
-              <th class="py-2 px-3">휴가 구분명</th>
-              <th class="py-2 px-3 text-right">1일당 차감일수</th>
-              <th class="py-2 px-3 text-center">캘린더 배지 미리보기</th>
-              <th class="py-2 px-3 text-center">삭제</th>
+              <th data-m="title" class="py-2 px-3">휴가 구분명</th>
+              <th data-m="half" class="py-2 px-3 text-right">1일당 차감일수</th>
+              <th data-m="half" class="py-2 px-3 text-center">캘린더 배지 미리보기</th>
+              <th data-m="side" class="py-2 px-3 text-center">삭제</th>
             </tr>
           </thead>
           <tbody id="leaveTypeTableBody" class="divide-y divide-slate-200"></tbody>
@@ -1331,11 +1388,11 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">로그인 계정</label>
-            <p class="text-[11px] text-slate-500 leading-snug">이름으로 자동 생성됩니다. 저장 후 [로그인 계정] 열의 주소로 Firebase 콘솔에서 계정을 추가하세요. <b class="text-rose-600">이름을 바꾸면 계정도 새로 만들어야 합니다.</b></p>
+            <p class="text-xs text-slate-500 leading-snug">이름으로 자동 생성됩니다. 저장 후 [로그인 계정] 열의 주소로 Firebase 콘솔에서 계정을 추가하세요. <b class="text-rose-600">이름을 바꾸면 계정도 새로 만들어야 합니다.</b></p>
           </div>
         </div>
         <div class="rounded-lg bg-cyan-50 border border-cyan-200 p-3 space-y-2.5">
-          <p class="text-[11px] font-bold text-cyan-800">📇 생일자 일람표 · 임직원 비상연락망에 자동 반영되는 정보</p>
+          <p class="text-xs font-bold text-cyan-800">📇 생일자 일람표 · 연락처에 자동 반영되는 정보</p>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">생년월일</label>
@@ -1347,7 +1404,7 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">주소 (비상연락망에서 전 직원 조회)</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">주소 (연락처에서 전 직원 조회)</label>
             <input type="text" id="editEmpAddr" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white" />
           </div>
           <div>
@@ -1462,7 +1519,7 @@
   <div id="contactModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-800" id="contactModalTitle">임직원 비상연락망 등록/수정</h3>
+        <h3 class="text-base font-bold text-slate-800" id="contactModalTitle">연락처 등록/수정</h3>
         <button onclick="closeContactModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form onsubmit="saveContactModal(event)" class="space-y-3 text-xs sm:text-sm">
@@ -1525,7 +1582,7 @@
   <div id="contactSortModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-5 sm:p-6 flex flex-col gap-4 max-h-[90vh]">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-800">비상연락망 정렬 설정</h3>
+        <h3 class="text-base font-bold text-slate-800">연락처 정렬 설정</h3>
         <button type="button" onclick="closeContactSortModal()" class="text-slate-400 hover:text-slate-600 p-2" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-5 text-sm">
@@ -1568,15 +1625,16 @@
         </div>
         <button onclick="closeEmpHistoryModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <div class="max-h-[380px] overflow-y-auto custom-scrollbar border border-slate-200 rounded-lg">
-        <table class="w-full text-xs text-left border-collapse">
+      <div id="empHistSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      <div id="empHistScroll" class="max-h-[380px] overflow-y-auto custom-scrollbar border border-slate-200 rounded-lg">
+        <table class="m-cards w-full text-xs text-left border-collapse">
           <thead class="bg-slate-800 text-white sticky top-0">
             <tr>
               <th class="py-2 px-3">사용일자</th>
               <th class="py-2 px-3">구분</th>
               <th class="py-2 px-3 text-right">차감일수</th>
-              <th class="py-2 px-3">적용 연차주기</th>
-              <th class="py-2 px-3">사유/비고</th>
+              <th class="py-2 px-3">연차 사용 기간</th>
+              <th data-m="long" class="py-2 px-3">사유/비고</th>
             </tr>
           </thead>
           <tbody id="empHistModalBody" class="divide-y divide-slate-200"></tbody>
@@ -1618,7 +1676,7 @@
             <input type="date" id="editContractEnd" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
           </div>
         </div>
-        <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+        <div class="flex items-center gap-1.5 flex-wrap text-xs">
           <span class="text-slate-500 font-semibold">종료일 빠른 입력 (시작일 기준):</span>
           <button type="button" onclick="setContractTerm(3)" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-100 font-semibold">3개월</button>
           <button type="button" onclick="setContractTerm(6)" class="px-2 py-1 rounded bg-slate-100 hover:bg-blue-100 font-semibold">6개월</button>
@@ -1630,11 +1688,11 @@
           <label class="block text-xs font-semibold text-slate-600 mb-1">메모 (연봉 협의 일정, 특이사항 등)</label>
           <input type="text" id="editContractMemo" maxlength="200" placeholder="예: 12월 둘째 주 연봉 면담 예정" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
         </div>
-        <p id="contractRenewHint" class="hidden text-[11px] text-blue-700 bg-blue-50 border border-blue-200 rounded-lg p-2.5"></p>
+        <p id="contractRenewHint" class="hidden text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-lg p-2.5"></p>
 
         <div class="pt-2 border-t border-slate-100">
           <div class="text-xs font-bold text-slate-700 mb-1.5"><i class="fa-solid fa-clock-rotate-left mr-1 text-slate-400"></i>이전 계약 이력</div>
-          <div id="contractHistoryList" class="max-h-40 overflow-y-auto custom-scrollbar border border-slate-200 rounded-lg text-[11px]"></div>
+          <div id="contractHistoryList" class="max-h-40 overflow-y-auto custom-scrollbar border border-slate-200 rounded-lg text-xs"></div>
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -1786,6 +1844,8 @@
       currentUser: "",
       isAdmin: false,
       sidebarOpen: !window.matchMedia("(max-width: 767px)").matches, // [모바일] 휴대폰은 메뉴를 접은 상태로 시작
+      reqTab: "apply",            // [휴가 신청] 열려 있는 탭: apply | approve | history
+      calPickedDate: TODAY_STR,   // [모바일] 캘린더에서 고른 날짜
       onlyMeFilter: false,
       globalSearchQuery: "",
       miniCalYear: TODAY_YEAR,
@@ -2017,6 +2077,7 @@
       if (!wasLoggedIn && isMobileView()) switchTab("home"); // 휴대폰은 로그인하면 첫 화면부터
       else if (!canOpenTab(tab)) switchTab("calendar"); // 권한에 없는 화면이면 볼 수 있는 화면으로 이동
       refreshAllViews();
+      if (!wasLoggedIn) scrollCalendarToToday();
       if (!wasLoggedIn) notifyContractAlertsOnce(); // [근로계약] 관리자 로그인 시 1회 알림
     }
 
@@ -2160,7 +2221,26 @@
       return state.isAdmin || !["labor", "adminEmp", "contract"].includes(tabId);
     }
 
-    function switchTab(tabId) {
+    // 메뉴로 들어올 때: 관리자에게 승인할 신청이 있으면 [승인]부터 표시
+    function openRequestMenu() {
+      switchTab("request", state.isAdmin && state.leaves.some(l => l.status === "승인대기") ? "approve" : "apply");
+    }
+
+    function setReqTab(tab) {
+      state.reqTab = tab === "history" || (tab === "approve" && state.isAdmin) ? tab : "apply";
+      ["apply", "approve", "history"].forEach(t => {
+        const on = t === state.reqTab;
+        document.getElementById(`reqPane-${t}`).classList.toggle("hidden", !on);
+        const btn = document.getElementById(`reqTab-${t}`);
+        btn.setAttribute("aria-selected", on);
+        btn.classList.toggle("bg-white", on);
+        btn.classList.toggle("text-blue-700", on);
+        btn.classList.toggle("shadow-sm", on);
+        btn.classList.toggle("text-slate-600", !on);
+      });
+    }
+
+    function switchTab(tabId, reqTab) {
       if (!canOpenTab(tabId)) tabId = state.isPartner ? "labor" : "calendar";
       if (tabId === "request") syncMiniCalToRequestDate();
       const views = ["home", "calendar", "dashboard", "request", "welfare", "contacts", "org", "labor", "contract", "adminEmp"];
@@ -2173,9 +2253,11 @@
       });
       document.getElementById(`view-${tabId}`).classList.remove("hidden");
       document.body.dataset.tab = tabId;
+      const filterSlot = document.querySelector(`#view-${tabId} [data-filter-slot]`);
+      if (filterSlot) filterSlot.append(document.getElementById("viewFilter")); // 검색과 [나만 보기]는 캘린더·연차 현황이 함께 씀
       document.getElementById("mobileTabTitle").textContent = {
-        home: "근태·인사 포털", calendar: "월간 근태", dashboard: "연차 대시보드", request: "휴가 신청", welfare: "복지 · 생일",
-        contacts: "비상연락망", org: "조직도", labor: "노무법인 제출", contract: "근로계약 관리", adminEmp: "기초데이터"
+        home: "근태·인사 포털", calendar: "휴가 캘린더", dashboard: state.isAdmin ? "연차 현황" : "내 연차", request: "휴가 신청", welfare: "복지·생일",
+        contacts: "연락처", org: "조직도", labor: "노무법인 제출", contract: "근로계약", adminEmp: "직원·설정"
       }[tabId];
       if (isMobileView()) { // [모바일] 메뉴를 고르면 닫고 맨 위부터 표시
         if (state.sidebarOpen) toggleLeftSidebar();
@@ -2185,7 +2267,9 @@
       if (activeBtn) {
         activeBtn.className = "nav-tab w-full px-3.5 py-3 rounded-xl text-sm font-bold bg-blue-600 text-white flex items-center justify-between shadow-sm transition";
       }
+      if (tabId === "calendar") scrollCalendarToToday();
       if (tabId === "request") {
+        setReqTab(reqTab);
         const dd = document.getElementById("reqDirectDateInput");
         if (dd && !dd.value) dd.value = TODAY_STR;
         renderMiniCalendar(); updateReqMyRemain(); updateReqDeduction(); }
@@ -2390,7 +2474,8 @@
       const sbRoleBadge = document.getElementById("sidebarRoleBadge");
       const sbRoleDesc = document.getElementById("sidebarRoleDesc");
       const hint = document.getElementById("adminApproveHint");
-      document.getElementById("mobileUserName").textContent = state.currentUser ? `${state.currentUser}${state.isAdmin ? " (관리자)" : ""}` : "";
+      document.querySelectorAll("[data-leave-title]").forEach(el => { el.textContent = state.isAdmin ? "연차 현황" : "내 연차"; });
+      document.getElementById("mobileUserName").textContent = state.currentUser ? `${state.currentUser}` : "";
 
       if (!state.currentUser) {
         headerBadge.innerHTML = `<span class="text-slate-400">로그인 필요</span>`;
@@ -2399,13 +2484,13 @@
         return;
       }
 
-      document.getElementById("adminSectionLabel").textContent = state.isPartner ? "외부 기관 열람" : "지정 관리자 전용 메뉴";
+      document.getElementById("adminSectionLabel").textContent = state.isPartner ? "외부 기관 열람" : "관리자";
       if (state.isPartner) { // [외부 기관] 노무법인 제출 화면만
         headerBadge.innerHTML = `
-          <span class="px-2 py-0.5 rounded bg-slate-600 text-white font-bold text-[11px]"><i class="fa-solid fa-building mr-1"></i>외부 기관</span>
+          <span class="px-2 py-0.5 rounded bg-slate-600 text-white font-bold text-xs"><i class="fa-solid fa-building mr-1"></i>외부 기관</span>
           <span class="font-bold text-white">${escapeHtml(state.currentUser)}</span>`;
         adminSidebar.classList.remove("hidden");
-        sbRoleBadge.innerHTML = `<span class="px-2 py-0.5 rounded bg-slate-600 text-white font-bold text-[10px]">외부 기관</span>`;
+        sbRoleBadge.innerHTML = `<span class="px-2 py-0.5 rounded bg-slate-600 text-white font-bold text-xs">외부 기관</span>`;
         sbRoleDesc.textContent = "외부 기관 계정으로 접속 중입니다. 월별 근태·연차 정산표를 보고 내려받을 수 있습니다.";
         document.querySelectorAll(".admin-col").forEach(el => el.classList.add("hidden"));
         return;
@@ -2413,25 +2498,24 @@
 
       if (state.isAdmin) {
         headerBadge.innerHTML = `
-          <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold text-[11px]"><i class="fa-solid fa-crown mr-1"></i>지정 관리자</span>
+          <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold text-xs"><i class="fa-solid fa-crown mr-1"></i>지정 관리자</span>
           <span class="font-bold text-white">${emp.name}</span>
           <span class="text-slate-400">(${emp.dept || '임원'}·${emp.role})</span>
         `;
         adminSidebar.classList.remove("hidden");
-        sbRoleBadge.innerHTML = `<span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px]">👑 관리자</span>`;
-        sbRoleDesc.textContent = "지정 관리자 계정으로 접속 중입니다. 휴가 결재 승인/반려, 노무법인 정산, 근로계약 갱신 관리 및 인사 설정 권한이 활성화되어 있습니다.";
-        if (hint) hint.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-crown mr-1 text-amber-500"></i>지정 관리자 권한(${emp.name}): 결재 승인/반려 및 전 직원 대리신청이 가능합니다.</span>`;
+        sbRoleBadge.innerHTML = `<span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-xs">👑 관리자</span>`;
+        sbRoleDesc.textContent = "지정 관리자 계정으로 접속 중입니다. 휴가 결재 승인/반려, 노무법인 제출, 근로계약 및 인사 설정 권한이 활성화되어 있습니다.";
+        if (hint) hint.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-crown mr-1 text-amber-500"></i>승인·반려와 직원 대신 신청을 할 수 있습니다.</span>`;
         document.querySelectorAll(".admin-col").forEach(el => el.classList.remove("hidden"));
       } else {
         headerBadge.innerHTML = `
-          <span class="px-2 py-0.5 rounded bg-blue-600 text-white font-bold text-[11px]"><i class="fa-solid fa-user mr-1"></i>일반 직원</span>
+          <span class="px-2 py-0.5 rounded bg-blue-600 text-white font-bold text-xs"><i class="fa-solid fa-user mr-1"></i>일반 직원</span>
           <span class="font-bold text-white">${emp.name}</span>
           <span class="text-slate-400">(${emp.dept}·${emp.role})</span>
         `;
         adminSidebar.classList.add("hidden");
-        sbRoleBadge.innerHTML = `<span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold text-[10px]">일반 직원</span>`;
-        sbRoleDesc.textContent = "일반 직원 계정으로 접속 중입니다. 본인 연차 신청 및 전체 근태·비상연락망(주소 포함) 열람이 가능합니다.";
-        if (hint) hint.innerHTML = `<span class="text-slate-500"><i class="fa-solid fa-lock mr-1"></i>결재 승인/반려는 <strong>지정 관리자(팀장/임원)</strong> 계정 로그인 시 활성화됩니다.</span>`;
+        sbRoleBadge.innerHTML = `<span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold text-xs">일반 직원</span>`;
+        sbRoleDesc.textContent = "일반 직원 계정으로 접속 중입니다. 휴가를 신청하고 내 연차, 휴가 캘린더, 연락처를 볼 수 있습니다.";
         document.querySelectorAll(".admin-col").forEach(el => el.classList.add("hidden"));
       }
 
@@ -2882,51 +2966,21 @@
       renderContactsView();
     }
 
-    function renderMyInfoBanner() {
-      const container = document.getElementById("myInfoBannerContent");
-      const emp = state.employees.find(e => e.name === state.currentUser) || state.employees[0];
-      if (!emp) return;
+    // 이번 달 말일 기준의 내 남은 연차 (상단, 첫 화면, 내 연차 창에서 함께 씀)
+    function myLeaveRefDate() { return getMonthEndStr(TODAY_YEAR, TODAY_MONTH); }
 
-      const refDateStr = document.getElementById("dashRefDateInput")?.value || getMonthEndStr(
-        Number(document.getElementById("calYear")?.value || 2026),
-        Number(document.getElementById("calMonth")?.value || TODAY_MONTH)
-      );
-      const s = calcEmployeeLeave(emp, refDateStr);
-
-      const calYear = document.getElementById("calYear")?.value || "2026";
-      const calMonth = String(document.getElementById("calMonth")?.value || TODAY_MONTH).padStart(2, "0");
-      const ymPrefix = `${calYear}-${calMonth}`;
-      const myMonthLeaves = state.leaves.filter(l => l.name === emp.name && l.date.startsWith(ymPrefix) && l.status === "승인완료");
-
-      const cycleBadge = emp.leaveExempt
-        ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 font-semibold">연차제외 대상</span>`
-        : (s.isOver1Yr
-            ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold" title="${s.cycleStartStr} ~ ${s.cycleEndDisplayStr}">${s.cycleNumber}주기</span>`
-            : `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 font-bold" title="${emp.joinDate} ~ ${s.cycleEndDisplayStr}">1년미만</span>`);
-
-      container.innerHTML = `
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-blue-600 text-white font-bold font-mono">${emp.id}</span>
-          <span class="text-sm font-bold text-white">${emp.name} <span class="text-slate-300 font-normal">${emp.dept || '임원'} · ${emp.role}</span></span>
-        </div>
-        <div class="h-3.5 w-[1px] bg-slate-700 hidden sm:block"></div>
-        <div class="text-slate-300">입사일: <strong class="font-mono text-white">${emp.joinDate}</strong> (${s.tenureText})</div>
-        <div>${cycleBadge}</div>
-        <div class="h-3.5 w-[1px] bg-slate-700 hidden sm:block"></div>
-        ${emp.leaveExempt ? `<div class="text-amber-300 font-semibold">임원/약사 연차산정 제외 계정 (관리 및 열람 전용)</div>` : `
-          <div class="flex items-center gap-2 bg-slate-900/90 px-3 py-1 rounded-lg border border-blue-500/40">
-            <span class="text-slate-300">이번주기 발생 <strong class="text-white">${s.isOver1Yr ? s.over1YrGen : s.under1YrGen}일</strong></span>
-            <span class="text-slate-500">|</span>
-            <span class="text-slate-300">사용 <strong class="text-amber-300">${s.isOver1Yr ? s.over1YrUsed : s.under1YrUsed}일</strong></span>
-            <span class="text-slate-500">|</span>
-            <span class="text-blue-200 font-semibold">유효 잔여연차: <strong class="text-sm font-extrabold text-amber-400">${s.currentValidRemain}일</strong></span>
-          </div>
-          <div class="text-slate-300 hidden xl:block">
-            ${calMonth}월 내 휴가: <strong class="text-white">${myMonthLeaves.length ? myMonthLeaves.map(l => `${l.date.slice(8)}일(${l.type})`).join(", ") : "없음"}</strong>
-          </div>
-        `}
-      `;
+    function renderMyLeaveSummary() {
+      const emp = state.employees.find(e => e.name === state.currentUser);
+      const pc = document.getElementById("myLeaveBtn");
+      const phone = document.getElementById("mobileMyLeave");
+      pc.classList.toggle("hidden", !emp);
+      if (!emp) { phone.textContent = ""; return; }
+      const remain = emp.leaveExempt ? null : calcEmployeeLeave(emp, myLeaveRefDate()).currentValidRemain;
+      pc.innerHTML = remain === null ? "내 휴가 이력" : `남은 연차 <strong class="text-amber-300">${remain}일</strong> <span class="text-xs text-slate-400">(${TODAY_MONTH}월 말 기준)</span>`;
+      phone.textContent = remain === null ? "" : `남은 ${remain}일`;
     }
+
+    function openMyLeave() { openEmpHistoryModal(state.currentUser, myLeaveRefDate()); }
 
     function handleGlobalSearch() {
       const val = document.getElementById("globalEmpSearch").value.trim();
@@ -2949,14 +3003,9 @@
     function toggleOnlyMeFilter() {
       state.onlyMeFilter = !state.onlyMeFilter;
       const btn = document.getElementById("onlyMeToggleBtn");
-      const txt = document.getElementById("onlyMeBtnText");
-      if (state.onlyMeFilter) {
-        btn.className = "px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold border border-blue-400 shadow-xs transition flex items-center gap-1 whitespace-nowrap";
-        txt.textContent = `내 정보만 보기 ON (${state.currentUser})`;
-      } else {
-        btn.className = "px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold border border-slate-600 transition flex items-center gap-1 whitespace-nowrap";
-        txt.textContent = "내 정보만 보기 OFF";
-      }
+      btn.className = "px-3 py-1 rounded-lg font-semibold border transition whitespace-nowrap " +
+        (state.onlyMeFilter ? "bg-blue-600 text-white border-blue-600" : "bg-white hover:bg-slate-50 text-slate-700 border-slate-300");
+      btn.textContent = state.onlyMeFilter ? "나만 보는 중 (끄기)" : "나만 보기";
       renderCalendarView();
       renderDashboardView();
     }
@@ -2992,8 +3041,9 @@
       document.getElementById("dashRefDateInput").value = getMonthEndStr(y, m);
       document.getElementById("laborYear").value = String(y);
       document.getElementById("laborMonth").value = String(m);
-      renderMyInfoBanner();
+      renderMyLeaveSummary();
       renderCalendarView();
+      scrollCalendarToToday();
       renderDashboardView();
       renderLaborView();
     }
@@ -3004,7 +3054,7 @@
       el.innerHTML = state.leaveTypes.map(lt => {
         const c = getColorClasses(lt.color);
         return `<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded ${c.dot} inline-block"></span>${lt.name}(${lt.days})</span>`;
-      }).join("") + `<span class="inline-flex items-center gap-1"><span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px]">주기갱신</span>입사기념일 초기화</span>`;
+      }).join("") + `<span class="inline-flex items-center gap-1"><span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700 font-bold text-xs">새 연차</span>입사기념일에 새로 발생</span>`;
     }
 
     function renderCalendarView() {
@@ -3018,8 +3068,8 @@
       const monthStartStr = `${ymPrefix}-01`;
       const monthEndStr = getMonthEndStr(year, month);
 
-      document.getElementById("calRefExplain").innerHTML =
-        `* 선택한 <strong>${year}년 ${month}월 말일(<span class="font-mono text-blue-600">${monthEndStr}</span>)</strong> 기준으로 매년 입사기념일(1주기·2주기·3주기...) 연차 초기화 및 월차 발생이 자동 계산됩니다.`;
+      document.getElementById("calRefExplain").innerHTML = !state.isAdmin ? "" :
+        `남은 연차는 ${year}년 ${month}월 말일 기준입니다. 입사기념일이 되면 지난 연차는 없어지고 새 연차가 생깁니다.`;
 
       const monthHolidays = state.holidays.filter(h => h.date.startsWith(ymPrefix));
       const holidayMap = {};
@@ -3047,9 +3097,9 @@
       document.getElementById("kpiAnnivNames").textContent = annivEmps.length
         ? annivEmps.map(e => {
             const s = calcEmployeeLeave(e, monthEndStr);
-            return `${e.name}(${s.cycleNumber}주기·${s.over1YrGen}개)`;
+            return state.isAdmin ? `${e.name}(${s.over1YrGen}일)` : e.name;
           }).join(", ")
-        : "이달 주기갱신 도래자 없음";
+        : "해당 직원 없음";
 
       const monthApproved = state.leaves.filter(l => l.date.startsWith(ymPrefix) && l.status === "승인완료");
       const monthDaysSum = monthApproved.reduce((s, l) => s + Number(l.days || 0), 0);
@@ -3059,7 +3109,7 @@
       let headHtml = `<tr>
         <th class="py-2.5 px-2 text-left sticky-col-1 bg-slate-800 min-w-[82px]">사번</th>
         <th class="py-2.5 px-2.5 text-left sticky-col-2 bg-slate-800 min-w-[92px]">성함</th>
-        <th class="py-2.5 px-2.5 text-right sticky-col-3 bg-slate-800 min-w-[95px] border-r border-slate-700">${month}월말 잔여</th>`;
+        ${state.isAdmin ? `<th class="py-2.5 px-2.5 text-right sticky-col-3 bg-slate-800 min-w-[95px] border-r border-slate-700">남은 연차</th>` : ""}`; // 직원은 상단에서 본인 것만
 
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${ymPrefix}-${String(d).padStart(2, "0")}`;
@@ -3074,9 +3124,9 @@
         else if (isHol || isSun) thCls = "bg-rose-900/90 text-rose-100";
         else if (isSat) thCls = "bg-blue-900/80 text-blue-100";
 
-        headHtml += `<th class="py-2 px-1.5 text-center min-w-[44px] border-l border-slate-700/60 ${thCls}" title="${holidayMap[dateStr] || ''}">
-          <div class="text-[11px] font-bold">${d}</div>
-          <div class="text-[10px] opacity-80">${dayNames[dow]}</div>
+        headHtml += `<th ${isToday ? "data-today" : ""} class="py-2 px-1.5 text-center min-w-[42px] border-l border-slate-700/60 ${thCls}" title="${holidayMap[dateStr] || ''}">
+          <div class="text-xs font-bold">${d}</div>
+          <div class="text-xs opacity-80">${dayNames[dow]}</div>
         </th>`;
       }
       headHtml += `</tr>`;
@@ -3094,12 +3144,12 @@
             <span class="${isMe ? 'font-bold text-blue-700' : ''}">${emp.id}</span>
           </td>
           <td class="py-2.5 px-2.5 font-bold text-slate-800 sticky-col-2">
-            ${isMe ? '<i class="fa-solid fa-star text-amber-400 text-[10px] mr-0.5"></i>' : ''}${emp.name} <span class="text-[10px] font-normal text-slate-500">${emp.role}</span>
+            ${isMe ? '<i class="fa-solid fa-star text-amber-400 text-xs mr-0.5"></i>' : ''}${emp.name} <span class="text-xs font-normal text-slate-500">${emp.role}</span>
           </td>
-          <td class="py-2.5 px-2.5 font-bold text-right sticky-col-3 border-r border-slate-200 ${stats.currentValidRemain < 0 ? 'text-rose-600' : 'text-blue-600'}">
-            ${isAnnivMonth ? `<span class="px-1 py-0.2 rounded bg-emerald-100 text-emerald-700 text-[9px] font-bold mr-0.5" title="${stats.cycleNumber}주기(${stats.cycleStartStr}) ${stats.over1YrGen}일 새로 발생">${stats.cycleNumber}주기</span>` : ''}
+          ${state.isAdmin ? `<td class="py-2.5 px-2.5 font-bold text-right sticky-col-3 border-r border-slate-200 ${stats.currentValidRemain < 0 ? 'text-rose-600' : 'text-blue-600'}">
+            ${isAnnivMonth ? `<span class="px-1 py-0.2 rounded bg-emerald-100 text-emerald-700 text-xs font-bold mr-0.5" title="${stats.cycleStartStr}에 ${stats.over1YrGen}일 새로 발생">새 연차</span>` : ''}
             ${stats.currentValidRemain}일
-          </td>`;
+          </td>` : ""}`;
 
         for (let d = 1; d <= daysInMonth; d++) {
           const dateStr = `${ymPrefix}-${String(d).padStart(2, "0")}`;
@@ -3116,7 +3166,7 @@
 
           let badgeHtml = "";
           if (isEmpCycleRenewalDay) {
-            badgeHtml += `<div class="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 mb-0.5" title="입사 ${stats.cycleNumber}주기 (${stats.over1YrGen}일 신규초기화)">🎉${stats.cycleNumber}주기</div>`;
+            badgeHtml += `<div class="px-1 py-0.2 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 mb-0.5" title="입사기념일">새<br>연차</div>`;
           }
           if (dayLeaves.length > 0) {
             badgeHtml += dayLeaves.map(l => {
@@ -3133,7 +3183,7 @@
                 bCls = "bg-emerald-500 text-white";
                 shortLabel = l.type.slice(0, 2);
               }
-              return `<div class="px-1 py-0.5 rounded text-[10px] font-bold leading-tight ${bCls} shadow-xs mb-0.5" title="${l.type}${l.reason ? ` (${escapeHtml(l.reason)})` : ""}">${shortLabel}</div>`;
+              return `<div class="px-1 py-0.5 rounded text-xs font-bold leading-tight ${bCls} shadow-xs mb-0.5" title="${l.type}${l.reason ? ` (${escapeHtml(l.reason)})` : ""}">${shortLabel}</div>`;
             }).join("");
           }
 
@@ -3142,54 +3192,113 @@
         bodyHtml += `</tr>`;
       });
       document.getElementById("matrixCalendarBody").innerHTML = bodyHtml;
+      renderMobileCalendar(year, month, visibleEmps, holidayMap);
+    }
+
+    // 이번 달이면 오늘 칸이 고정된 이름 칸 옆 가운데에 오도록, 다른 달이면 1일부터 표시
+    function scrollCalendarToToday() {
+      const box = document.getElementById("calScrollBox");
+      const today = box.querySelector("[data-today]");
+      if (!today) { box.scrollLeft = 0; return; }
+      const fixed = [...box.querySelectorAll("thead [class*=sticky-col]")].reduce((sum, th) => sum + th.offsetWidth, 0);
+      box.scrollLeft = today.offsetLeft - fixed - (box.clientWidth - fixed - today.offsetWidth) / 2;
+    }
+
+    function pickCalendarDate(dateStr) {
+      state.calPickedDate = dateStr;
+      renderCalendarView();
+    }
+
+    // [모바일] 날짜마다 쉬는 사람 수를 보여주고, 누르면 아래에 이름을 표시
+    function renderMobileCalendar(year, month, emps, holidayMap) {
+      const ym = `${year}-${String(month).padStart(2, "0")}`;
+      if (!state.calPickedDate.startsWith(ym)) state.calPickedDate = TODAY_STR.startsWith(ym) ? TODAY_STR : `${ym}-01`;
+      const names = new Set(emps.map(e => e.name));
+      const byDate = {};
+      state.leaves.forEach(l => {
+        if (l.status === "승인완료" && l.date.startsWith(ym) && names.has(l.name)) (byDate[l.date] = byDate[l.date] || []).push(l);
+      });
+      const people = list => new Set(list.map(l => l.name)).size; // 오전·오후 반차를 함께 쓴 사람은 한 명
+      let cells = "<span></span>".repeat(new Date(year, month - 1, 1).getDay());
+      for (let d = 1; d <= new Date(year, month, 0).getDate(); d++) {
+        const dateStr = `${ym}-${String(d).padStart(2, "0")}`;
+        const dow = new Date(year, month - 1, d).getDay();
+        const off = byDate[dateStr] || [];
+        const mine = off.some(l => l.name === state.currentUser);
+        const picked = dateStr === state.calPickedDate;
+        const color = holidayMap[dateStr] || dow === 0 ? "text-rose-600" : dow === 6 ? "text-blue-600" : "text-slate-800";
+        cells += `<button type="button" onclick="pickCalendarDate('${dateStr}')" aria-pressed="${picked}" aria-label="${koreanDay(dateStr)}, 휴가 ${people(off)}명"
+          class="h-14 rounded-lg flex flex-col items-center pt-1.5 gap-0.5 ${picked ? "ring-2 ring-blue-600 bg-blue-50" : ""}">
+          <span class="text-base leading-6 ${color} ${dateStr === TODAY_STR ? "font-bold px-1.5 rounded-full bg-amber-300" : ""}">${d}</span>
+          ${off.length ? `<span class="text-xs leading-4 font-bold px-1.5 rounded-full ${mine ? "bg-blue-600 text-white" : "bg-blue-100 text-blue-800"}">${people(off)}명</span>` : ""}</button>`;
+      }
+      const list = byDate[state.calPickedDate] || [];
+      const holiday = holidayMap[state.calPickedDate];
+      document.getElementById("calMobile").innerHTML = `
+        <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-500 mb-1">${["일", "월", "화", "수", "목", "금", "토"].map(x => `<span>${x}</span>`).join("")}</div>
+        <div class="grid grid-cols-7 gap-1">${cells}</div>
+        <div class="mt-3 pt-3 px-1 border-t border-slate-200">
+          <h3 class="text-base font-bold text-slate-800">${koreanDay(state.calPickedDate)}${holiday ? ` <span class="text-sm text-rose-600">${escapeHtml(holiday)}</span>` : ""}</h3>
+          ${list.length ? `<ul class="divide-y divide-slate-100">${list.map(l => `<li class="py-2.5 flex items-center justify-between text-sm"><span><b class="text-slate-900">${escapeHtml(l.name)}</b> <span class="text-slate-500">${escapeHtml(l.dept)}</span></span><span class="font-semibold text-slate-700">${escapeHtml(l.type)}</span></li>`).join("")}</ul>`
+            : `<p class="py-2.5 text-sm text-slate-500">쉬는 사람이 없습니다.</p>`}
+        </div>`;
     }
 
     function applyDashQuickMonth() {
       const y = Number(document.getElementById("dashQuickYear").value);
       const m = Number(document.getElementById("dashQuickMonth").value);
       document.getElementById("dashRefDateInput").value = getMonthEndStr(y, m);
-      renderMyInfoBanner();
+      renderMyLeaveSummary();
       renderDashboardView();
     }
 
-    // [모바일] 첫 화면: 내 잔여연차, 휴가 신청, 오늘 휴가자, 내 신청
+    function koreanDay(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return `${m}월 ${d}일 (${"일월화수목금토"[new Date(y, m - 1, d).getDay()]})`;
+    }
+
+    // 내 신청과 예정 휴가: 첫 화면과 [휴가 신청 > 신청]에 함께 표시
+    function myLeavesHtml() {
+      const mine = state.leaves.filter(l => l.name === state.currentUser && (l.date >= TODAY_STR || l.status === "승인대기")).sort((a, b) => a.date.localeCompare(b.date));
+      const statusCls = { "승인완료": "bg-emerald-100 text-emerald-700", "승인대기": "bg-amber-100 text-amber-800", "반려": "bg-rose-100 text-rose-700" };
+      return `
+        <div class="flex items-center justify-between"><h3 class="text-base font-bold text-slate-800">내 신청과 예정 휴가</h3><button type="button" onclick="openMyLeave()" class="text-sm font-semibold text-blue-700">지난 이력</button></div>
+        ${mine.length ? `<ul class="mt-2 divide-y divide-slate-100">${mine.map(l => `<li class="py-2.5 text-sm">
+          <div class="flex items-center gap-2"><span class="mr-auto"><b class="text-slate-900">${koreanDay(l.date)}</b> <span class="text-slate-600">${escapeHtml(l.type)}</span></span>
+            <span class="px-2 py-0.5 rounded-full font-semibold text-xs whitespace-nowrap ${statusCls[l.status] || "bg-slate-100 text-slate-700"}">${escapeHtml(l.status)}</span>
+            ${l.status === "승인대기" ? `<button type="button" onclick="cancelMyLeave(${state.leaves.indexOf(l)}, '${l.date}')" class="px-3 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold whitespace-nowrap">신청 취소</button>` : ""}</div>
+          ${l.status === "반려" && l.rejectReason ? `<p class="mt-1 text-rose-700">반려 사유: ${escapeHtml(l.rejectReason)}</p>` : ""}</li>`).join("")}</ul>`
+          : `<p class="text-sm text-slate-500 mt-2">예정된 휴가가 없습니다.</p>`}`;
+    }
+
+    // [모바일] 첫 화면: 남은 연차, 휴가 신청, 오늘 휴가자, 내 신청
     function renderHomeView() {
       const box = document.getElementById("view-home");
       const emp = state.employees.find(e => e.name === state.currentUser);
       if (!emp || state.isPartner) { box.innerHTML = ""; return; }
-      const s = calcEmployeeLeave(emp, getMonthEndStr(TODAY_YEAR, TODAY_MONTH)); // 상단 배너와 같은 이번 달 말일 기준
+      const s = calcEmployeeLeave(emp, myLeaveRefDate());
       const away = state.leaves.filter(l => l.date === TODAY_STR && l.status === "승인완료" && state.employees.some(e => e.name === l.name));
-      const mine = state.leaves.filter(l => l.name === emp.name && (l.date >= TODAY_STR || l.status === "승인대기")).sort((a, b) => a.date.localeCompare(b.date));
       const waiting = state.isAdmin ? state.leaves.filter(l => l.status === "승인대기").length : 0;
-      const [y, m, d] = TODAY_STR.split("-").map(Number);
-      const day = str => { const [yy, mm, dd] = str.split("-").map(Number); return `${mm}월 ${dd}일 (${"일월화수목금토"[new Date(yy, mm - 1, dd).getDay()]})`; };
-      const statusCls = { "승인완료": "bg-emerald-100 text-emerald-700", "승인대기": "bg-amber-100 text-amber-800", "반려": "bg-rose-100 text-rose-700" };
       const card = "bg-white p-5 rounded-xl shadow-sm border border-slate-200";
       box.innerHTML = `
         <div class="${card}">
-          <p class="text-sm text-slate-600">${m}월 ${d}일 (${"일월화수목금토"[new Date(y, m - 1, d).getDay()]})</p>
+          <p class="text-sm text-slate-600">${koreanDay(TODAY_STR)}</p>
           <h2 class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtml(emp.name)} ${escapeHtml(emp.role)}님</h2>
           ${emp.leaveExempt ? "" : `
           <div class="flex items-end justify-between mt-4">
-            <span class="text-sm font-semibold text-slate-700">남은 연차 <span class="font-normal text-slate-500">(${m}월 말 기준)</span></span>
+            <span class="text-sm font-semibold text-slate-700">남은 연차 <span class="font-normal text-slate-500">(${TODAY_MONTH}월 말 기준)</span></span>
             <span class="text-3xl font-bold ${s.currentValidRemain < 0 ? "text-rose-600" : "text-blue-700"}">${s.currentValidRemain}일</span>
           </div>
           <p class="text-sm text-slate-500 text-right mt-1">발생 ${s.isOver1Yr ? s.over1YrGen : s.under1YrGen}일 · 사용 ${s.isOver1Yr ? s.over1YrUsed : s.under1YrUsed}일</p>
           <button type="button" onclick="switchTab('request')" class="w-full mt-4 py-3.5 rounded-xl bg-blue-600 text-white text-base font-bold">휴가 신청하기</button>`}
         </div>
-        ${waiting ? `<button type="button" onclick="switchTab('request'); document.getElementById('pendingTable').scrollIntoView({ block: 'center' })" class="w-full p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-left"><span class="font-bold text-amber-900">결재할 신청 ${waiting}건</span><i class="fa-solid fa-chevron-right text-amber-700"></i></button>` : ""}
+        ${waiting ? `<button type="button" onclick="switchTab('request', 'approve')" class="w-full p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-left"><span class="font-bold text-amber-900">승인할 신청 ${waiting}건</span><i class="fa-solid fa-chevron-right text-amber-700"></i></button>` : ""}
         <div class="${card}">
           <h3 class="text-base font-bold text-slate-800">오늘 휴가 <span class="text-blue-700">${away.length}명</span></h3>
           ${away.length ? `<ul class="mt-2 divide-y divide-slate-100">${away.map(l => `<li class="py-2.5 flex items-center justify-between text-sm"><span><b class="text-slate-900">${escapeHtml(l.name)}</b> <span class="text-slate-500">${escapeHtml(l.dept)}</span></span><span class="font-semibold text-slate-700">${escapeHtml(l.type)}</span></li>`).join("")}</ul>`
             : `<p class="text-sm text-slate-500 mt-2">오늘은 휴가인 직원이 없습니다.</p>`}
         </div>
-        ${emp.leaveExempt ? "" : `<div class="${card}">
-          <div class="flex items-center justify-between"><h3 class="text-base font-bold text-slate-800">내 신청과 예정 휴가</h3><button type="button" onclick="openEmpHistoryModal(state.currentUser)" class="py-1.5 text-sm font-semibold text-blue-700">지난 이력</button></div>
-          ${mine.length ? `<ul class="mt-2 divide-y divide-slate-100">${mine.map(l => `<li class="py-2.5 text-sm">
-            <div class="flex items-center justify-between"><span><b class="text-slate-900">${day(l.date)}</b> <span class="text-slate-600">${escapeHtml(l.type)}</span></span><span class="px-2 py-0.5 rounded-full font-semibold text-xs ${statusCls[l.status] || "bg-slate-100 text-slate-700"}">${escapeHtml(l.status)}</span></div>
-            ${l.status === "반려" && l.rejectReason ? `<p class="mt-1 text-rose-700">반려 사유: ${escapeHtml(l.rejectReason)}</p>` : ""}</li>`).join("")}</ul>`
-            : `<p class="text-sm text-slate-500 mt-2">예정된 휴가가 없습니다.</p>`}
-        </div>`}`;
+        ${emp.leaveExempt ? "" : `<div class="${card}">${myLeavesHtml()}</div>`}`;
     }
 
     function renderDashboardView() {
@@ -3198,9 +3307,9 @@
       const showExempt = document.getElementById("showExemptToggle").checked;
 
       const list = viewEmployees().filter(e =>
-        (showResigned || !e.resignDate) &&
-        (showExempt || !e.leaveExempt) &&
-        matchesGlobalFilter(e)
+        state.isAdmin
+          ? (showResigned || !e.resignDate) && (showExempt || !e.leaveExempt) && matchesGlobalFilter(e)
+          : e.name === state.currentUser // 직원은 본인 것만
       );
 
       const tbody = document.getElementById("dashboardTableBody");
@@ -3215,17 +3324,15 @@
 
         const cycleInfoHtml = emp.leaveExempt
           ? `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">제외대상</span>`
-          : (s.isOver1Yr
-              ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold cursor-help" title="갱신주기: ${s.cycleStartStr} ~ ${s.cycleEndDisplayStr}">${s.cycleNumber}주기</span>`
-              : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold cursor-help" title="1년미만 기간: ${emp.joinDate} ~ ${s.cycleEndDisplayStr}">1년미만</span>`);
+          : `<span class="text-xs text-slate-700">${s.cycleStartStr} ~ ${s.cycleEndDisplayStr}</span>${s.isOver1Yr ? "" : ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">1년 미만</span>'}`;
 
         return `<tr class="${trCls}">
           <td class="py-3 px-3 font-mono ${isMe ? 'font-bold text-blue-700' : ''}">${emp.id}</td>
           <td class="py-3 px-4 font-bold text-slate-900">
             <div class="inline-flex items-center gap-1.5">
-              ${isMe ? '<span class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">나</span>' : ''}
+              ${isMe ? '<span class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-xs font-bold">나</span>' : ''}
               <span>${emp.name}</span>
-              ${emp.isAdminRole ? '<i class="fa-solid fa-crown text-amber-500 text-[11px]" title="지정 관리자"></i>' : ''}
+              ${emp.isAdminRole ? '<i class="fa-solid fa-crown text-amber-500 text-xs" title="지정 관리자"></i>' : ''}
             </div>
           </td>
           <td class="py-3 px-4">${emp.dept}</td>
@@ -3237,15 +3344,15 @@
           <td class="py-3 px-3 text-right font-semibold">${emp.leaveExempt ? '-' : (s.isOver1Yr ? `${s.over1YrGen}일` : '0일')}</td>
           <td class="py-3 px-3 text-right font-semibold text-amber-700">
             ${emp.leaveExempt ? '-' : (s.isOver1Yr ? `${s.over1YrUsed}일` : `${s.under1YrUsed}일`)}
-            ${s.under1YrOveruseCarry < 0 && s.cycleNumber === 1 ? `<span class="text-[10px] text-rose-500 ml-1">(초과${s.under1YrOveruseCarry})</span>` : ''}
+            ${s.under1YrOveruseCarry < 0 && s.cycleNumber === 1 ? `<span class="text-xs text-rose-500 ml-1">(초과${s.under1YrOveruseCarry})</span>` : ''}
           </td>
           <td class="py-3 px-4 text-right bg-blue-50/60 ${remainCls}">${emp.leaveExempt ? '<span class="text-xs text-slate-400 font-normal">제외</span>' : `${s.currentValidRemain}일`}</td>
           <td class="py-3 px-3 text-center">
             ${emp.leaveExempt
-              ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-800 font-semibold">연차제외</span>`
+              ? `<span class="px-2.5 py-0.5 rounded-full text-xs bg-amber-100 text-amber-800 font-semibold">연차제외</span>`
               : (s.isResigned
-                  ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-600">퇴사 (${emp.resignDate})</span>`
-                  : `<span class="px-2.5 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-700 font-semibold">재직</span>`)}
+                  ? `<span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-200 text-slate-600">퇴사 (${emp.resignDate})</span>`
+                  : `<span class="px-2.5 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700 font-semibold">재직</span>`)}
           </td>
           <td class="py-3 px-3 text-center">
             <button onclick="openEmpHistoryModal('${emp.name}')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 text-xs font-semibold transition">
@@ -3256,15 +3363,21 @@
       }).join("");
     }
 
-    function openEmpHistoryModal(empName) {
-      if (!empName) return;
+    function openEmpHistoryModal(empName, refDate) {
+      if (!empName || (!state.isAdmin && empName !== state.currentUser)) return; // 연차 현황은 본인과 관리자만
       const emp = state.employees.find(e => e.name === empName);
       if (!emp) return;
-      const refDateStr = document.getElementById("dashRefDateInput").value || TODAY_STR;
+      const refDateStr = refDate || document.getElementById("dashRefDateInput").value || TODAY_STR;
       const s = calcEmployeeLeave(emp, refDateStr);
-      document.getElementById("empHistModalTitle").textContent = `${emp.name} (${emp.dept}·${emp.role}) 휴가 사용 상세이력`;
-      document.getElementById("empHistModalSub").textContent =
-        `입사일: ${emp.joinDate} | 현재 주기(${s.isOver1Yr ? s.cycleNumber + '주기' : '1년미만'}): ${s.cycleStartStr} ~ ${s.cycleEndDisplayStr} | 유효 잔여연차: ${s.currentValidRemain}일`;
+      document.getElementById("empHistModalTitle").textContent = `${emp.name} (${emp.dept}·${emp.role}) ${empName === state.currentUser ? "내 연차" : "연차"}`;
+      document.getElementById("empHistModalSub").textContent = `입사일 ${emp.joinDate} (${s.tenureText})`;
+      const cell = (label, value, cls = "text-slate-900") => `<div class="bg-slate-50 rounded-lg px-3 py-2"><p class="text-xs text-slate-500">${label}</p><p class="mt-0.5 text-sm font-bold ${cls}">${value}</p></div>`;
+      document.getElementById("empHistSummary").innerHTML = emp.leaveExempt
+        ? `<p class="col-span-full text-sm text-slate-600">연차 계산에서 제외된 직원입니다.</p>`
+        : cell("연차 사용 기간", `${s.cycleStartStr} ~ ${s.cycleEndDisplayStr}`)
+          + cell("발생", `${s.isOver1Yr ? s.over1YrGen : s.under1YrGen}일`)
+          + cell("사용", `${s.isOver1Yr ? s.over1YrUsed : s.under1YrUsed}일`)
+          + cell(`남은 연차 (${refDateStr} 기준)`, `${s.currentValidRemain}일`, s.currentValidRemain < 0 ? "text-rose-600" : "text-blue-700");
 
       const empLeaves = state.leaves
         .filter(l => l.name === empName)
@@ -3278,13 +3391,12 @@
           let periodLabel = "";
           if (l.date < s.firstAnnivStr) {
             const isCur = !s.isOver1Yr;
-            periodLabel = `<span class="px-2 py-0.5 rounded ${isCur ? 'bg-amber-100 text-amber-800 font-bold' : 'bg-slate-100 text-slate-500'}">1년미만 ${isCur ? '(현재)' : '(종료/초기화)'}</span>`;
+            periodLabel = `<span class="px-2 py-0.5 rounded ${isCur ? 'bg-amber-100 text-amber-800 font-bold' : 'bg-slate-100 text-slate-500'}">${isCur ? '지금 기간 (1년 미만)' : '지난 기간 (1년 미만)'}</span>`;
           } else {
             const isCurrentCycle = l.date >= s.cycleStartStr && l.date < s.nextCycleStartStr;
-            const cycNum = Math.floor(datedifMonths(emp.joinDate, l.date) / 12);
             periodLabel = isCurrentCycle
-              ? `<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">${cycNum}주기 (현재 차감)</span>`
-              : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500">${cycNum}주기 (초기화됨)</span>`;
+              ? `<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">지금 기간</span>`
+              : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500">지난 기간</span>`;
           }
           return `<tr>
             <td class="py-2 px-3 font-mono">${l.date}</td>
@@ -3337,9 +3449,9 @@
         return `<tr class="hover:bg-slate-50">
           <td class="py-2 px-3 font-bold text-slate-800">${lt.name}</td>
           <td class="py-2 px-3 text-right font-mono font-bold text-blue-600">${lt.days}일</td>
-          <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${c.bg}">${lt.short || lt.name.slice(0,2)}</span></td>
+          <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-xs font-bold ${c.bg}">${lt.short || lt.name.slice(0,2)}</span></td>
           <td class="py-2 px-3 text-center">
-            ${idx < 3 ? `<span class="text-[10px] text-slate-400">기본</span>` : `<button onclick="deleteCustomLeaveType(${idx})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash-can"></i></button>`}
+            ${idx < 3 ? `<span class="text-xs text-slate-400">기본</span>` : `<button onclick="deleteCustomLeaveType(${idx})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash-can"></i></button>`}
           </td>
         </tr>`;
       }).join("");
@@ -3486,7 +3598,7 @@
       const refEnd = getMonthEndStr(ry, rm);
       const s = calcEmployeeLeave(emp, refEnd);
       document.getElementById("reqMyRemainDays").textContent = `${s.currentValidRemain} 일`;
-      document.getElementById("reqRemainLabel").textContent = empName === state.currentUser ? "나의 유효 잔여연차" : `${empName} 님 잔여연차`;
+      document.getElementById("reqRemainLabel").textContent = empName === state.currentUser ? "내 남은 연차" : `${empName} 님 남은 연차`;
       renderMobileReqSummary();
     }
 
@@ -3573,13 +3685,16 @@
       document.getElementById("reqEmpName").dataset.owner = ""; // 대리 신청 후에는 신청자를 본인으로 되돌림
       saveState();
       refreshAllViews();
-      alert(`[${name}] 님의 휴가 신청 ${submittedDates.length}건(${submittedDates.join(", ")})이 결재 대기열에 상신되었습니다.`);
+      alert(`[${name}] 님의 휴가 신청 ${submittedDates.length}건(${submittedDates.join(", ")})을 신청했습니다. 관리자가 승인하면 확정됩니다.`);
     }
 
     function updatePendingBadge() {
       const pendingCount = state.leaves.filter(l => l.status === "승인대기").length;
       const badge = document.getElementById("pendingBadge");
-      if (pendingCount > 0) {
+      const tabCount = document.getElementById("reqTabCount");
+      tabCount.textContent = pendingCount;
+      tabCount.classList.toggle("hidden", !pendingCount);
+      if (pendingCount > 0 && state.isAdmin) { // 승인하는 사람에게만 표시
         badge.textContent = pendingCount;
         badge.classList.remove("hidden");
       } else {
@@ -3662,11 +3777,13 @@
       updateReqMyRemain();
       renderMiniCalendar();
       updatePendingBadge();
+      setReqTab(state.reqTab);
+      document.getElementById("reqMineBox").innerHTML = myLeavesHtml();
 
       const pendingList = state.leaves.filter(l => l.status === "승인대기");
       const pBody = document.getElementById("pendingTableBody");
       if (pendingList.length === 0) {
-        pBody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">현재 결재 대기 중인 휴가 신청 건이 없습니다.</td></tr>`;
+        pBody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">승인할 신청이 없습니다.</td></tr>`;
       } else {
         pBody.innerHTML = pendingList.map((l, idx) => `
           <tr class="bg-amber-50/40">
@@ -3676,23 +3793,18 @@
             <td data-c="type" class="py-2.5 px-3 font-semibold text-blue-700">${l.type}</td>
             <td data-c="days" class="py-2.5 px-3 text-right font-bold">${l.days}일</td>
             <td data-c="reason" class="py-2.5 px-3 text-slate-600">${reasonHtml(l)}</td>
-            <td data-c="status" class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">승인대기</span></td>
+            <td data-c="status" class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">승인대기</span></td>
             <td data-c="act" class="py-2.5 px-3 text-center">
               ${(() => {
                 const isMine = state.currentUser && l.name === state.currentUser;
                 const cancelBtn = isMine
-                  ? `<button onclick="cancelMyLeave(${state.leaves.indexOf(l)}, '${l.date}')" class="px-2.5 py-1 bg-slate-500 hover:bg-slate-700 text-white rounded font-bold text-[11px]">신청 취소</button>`
+                  ? `<button onclick="cancelMyLeave(${state.leaves.indexOf(l)}, '${l.date}')" class="px-2.5 py-1 bg-slate-500 hover:bg-slate-700 text-white rounded font-bold text-xs">신청 취소</button>`
                   : "";
-                if (state.isAdmin) {
-                  return `<div class="flex items-center justify-center gap-1">
-                    <button onclick="approveLeave('${l.key}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold text-[11px]">승인</button>
-                    <button onclick="openRejectModal('${l.key}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded font-bold text-[11px]">반려</button>
-                    ${cancelBtn}
+                return `<div class="flex items-center justify-center gap-1">
+                  <button onclick="approveLeave('${l.key}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold text-xs">승인</button>
+                  <button onclick="openRejectModal('${l.key}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded font-bold text-xs">반려</button>
+                  ${cancelBtn}
                   </div>`;
-                }
-                return isMine
-                  ? `<div class="flex items-center justify-center gap-1.5"><span class="text-[11px] text-slate-400">승인대기</span>${cancelBtn}</div>`
-                  : `<span class="text-[11px] text-slate-400">지정 관리자 승인대기</span>`;
               })()}
             </td>
           </tr>
@@ -3715,9 +3827,9 @@
 
       const hBody = document.getElementById("historyTableBody");
       hBody.innerHTML = filtered.map(l => {
-        let stBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">승인완료</span>`;
-        if (l.status === "승인대기") stBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[11px]">승인대기</span>`;
-        if (l.status === "반려") stBadge = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[11px]">반려됨</span>`;
+        let stBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-xs">승인완료</span>`;
+        if (l.status === "승인대기") stBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-xs">승인대기</span>`;
+        if (l.status === "반려") stBadge = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-xs">반려됨</span>`;
 
         return `<tr class="hover:bg-slate-50">
           <td class="py-2 px-3 font-mono">${l.date}</td>
@@ -3743,7 +3855,7 @@
               <div class="w-10 h-10 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-lg">
                 <i class="fa-solid ${w.icon || 'fa-gift'}"></i>
               </div>
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${w.badge}</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${w.badge}</span>
             </div>
             <h4 class="text-base font-bold text-slate-800 mt-3">${w.title}</h4>
             <p class="text-xs text-slate-500 mt-1 leading-relaxed allow-wrap">${w.desc}</p>
@@ -3781,10 +3893,10 @@
         return `<div class="p-3 rounded-xl border ${isTargetMonth ? 'border-pink-300 bg-pink-50/50' : 'border-slate-200 bg-slate-50/50'} flex items-center justify-between">
           <div>
             <div class="text-xs font-bold text-slate-800">${b.name} <span class="font-normal text-slate-500">${b.role} · ${b.dept}</span></div>
-            <div class="text-[11px] text-slate-400 font-mono mt-0.5">생일: ${b.date} ${b.fullDate ? `(${b.fullDate})` : ''}</div>
+            <div class="text-xs text-slate-400 font-mono mt-0.5">생일: ${b.date} ${b.fullDate ? `(${b.fullDate})` : ''}</div>
           </div>
           <div class="flex items-center gap-1">
-            ${isTargetMonth ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-500 text-white font-bold">이달생일</span>` : ''}
+            ${isTargetMonth ? `<span class="text-xs px-2 py-0.5 rounded-full bg-pink-500 text-white font-bold">이달생일</span>` : ''}
             ${state.isAdmin ? `
               <button onclick="openBirthdayModal(${b.idx})" class="p-1 text-slate-500 hover:text-blue-600" title="수정"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
               <button onclick="deleteBirthday(${b.idx})" class="p-1 text-slate-400 hover:text-rose-600" title="삭제"><i class="fa-solid fa-trash-can text-xs"></i></button>
@@ -4918,7 +5030,7 @@
             <span class="font-extrabold text-amber-800"><i class="fa-solid fa-bell mr-1"></i>근로계약 갱신 알림 ${list.length}건</span>
             ${names}${list.length > 6 ? `<span class="text-amber-700">외 ${list.length - 6}명</span>` : ""}
           </div>
-          <button onclick="switchTab('contract')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg whitespace-nowrap">갱신 관리로 이동 →</button>`;
+          <button onclick="switchTab('contract')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg whitespace-nowrap">근로계약 보기 →</button>`;
       } else {
         badge.classList.add("hidden");
         banner.className = "hidden";
@@ -4934,7 +5046,7 @@
       if (!list.length) return;
       const lines = list.slice(0, 10).map(x => `· ${x.emp.name} : ${x.c.endDate} 종료 (${ddayText(x.st.dday)})`);
       if (list.length > 10) lines.push(`· 외 ${list.length - 10}명`);
-      setTimeout(() => alert(`[근로계약 갱신 알림]\n종료일이 지났거나 ${state.contractAlertDays}일 이내인 계약이 ${list.length}건 있습니다.\n\n${lines.join("\n")}\n\n좌측 [근로계약 갱신 관리] 메뉴에서 갱신해주세요.`), 300);
+      setTimeout(() => alert(`[근로계약 갱신 알림]\n종료일이 지났거나 ${state.contractAlertDays}일 이내인 계약이 ${list.length}건 있습니다.\n\n${lines.join("\n")}\n\n왼쪽 [근로계약] 메뉴에서 갱신해주세요.`), 300);
     }
 
     function changeContractAlertDays(v) {
@@ -4995,14 +5107,14 @@
           : `<button onclick="openContractModal(${empIdx}, 'edit')" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-bold">+ 계약 등록</button>`;
         return `<tr class="${rowCls} hover:bg-blue-50/40">
           <td class="py-2.5 px-3 font-mono">${escapeHtml(emp.id)}</td>
-          <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(emp.name)}${emp.resignDate ? ' <span class="text-[10px] font-normal">(퇴사)</span>' : ''}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(emp.name)}${emp.resignDate ? ' <span class="text-xs font-normal">(퇴사)</span>' : ''}</td>
           <td class="py-2.5 px-3">${escapeHtml(emp.dept)} · <span class="text-slate-500">${escapeHtml(emp.role)}</span></td>
           <td class="py-2.5 px-3 font-mono">${escapeHtml(emp.joinDate)}</td>
           <td class="py-2.5 px-3">${c ? escapeHtml(c.type || "-") : '<span class="text-slate-400">-</span>'}</td>
           <td class="py-2.5 px-3 font-mono">${c && c.startDate ? escapeHtml(c.startDate) : '-'}</td>
           <td class="py-2.5 px-3 font-mono font-bold">${c && c.endDate ? escapeHtml(c.endDate) : '-'}</td>
           <td class="py-2.5 px-3 text-center ${ddCls}">${ddayText(st.dday)}</td>
-          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st.cls}">${st.label}</span></td>
+          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${st.cls}">${st.label}</span></td>
           <td class="py-2.5 px-3 text-xs text-slate-500 max-w-[220px] truncate" title="${c ? escapeHtml(c.memo) : ''}">${c && c.memo ? escapeHtml(c.memo) : '-'}</td>
           <td class="py-2.5 px-3 text-center"><div class="inline-flex items-center gap-1">${actions}</div></td>
         </tr>`;
@@ -5179,7 +5291,7 @@
       if (remindDate < TODAY_STR) remindDate = TODAY_STR;
       const nextDate = addDaysToDateStr(remindDate, 1);
       const title = `[근로계약 갱신] ${emp.name} (종료 ${c.endDate})`;
-      const details = `${emp.name} 님 근로계약 종료일: ${c.endDate}\n계약 구분: ${c.type || "-"}\n유안메디 인사 포털 > 근로계약 갱신 관리에서 갱신 처리하세요.`;
+      const details = `${emp.name} 님 근로계약 종료일: ${c.endDate}\n계약 구분: ${c.type || "-"}\n유안메디 인사 포털 > 근로계약에서 갱신 처리하세요.`;
       const url = "https://calendar.google.com/calendar/render?action=TEMPLATE"
         + "&text=" + encodeURIComponent(title)
         + "&dates=" + remindDate.replace(/-/g, "") + "/" + nextDate.replace(/-/g, "")
@@ -5244,27 +5356,27 @@
           <td class="py-2.5 px-3 font-bold">${emp.name}</td>
           <td class="py-2.5 px-3">${emp.dept} · <span class="text-slate-500">${emp.role}</span></td>
           <td class="py-2.5 px-3 font-mono">${emp.joinDate}</td>
-          <td class="py-2.5 px-3 text-center"><button type="button" onclick="copyLoginEmail(decodeURIComponent('${encodeURIComponent(emp.name)}'))" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-[11px] font-semibold text-blue-700" title="${nameToLoginEmail(emp.name)}"><i class="fa-regular fa-copy mr-1"></i>계정주소 복사</button></td>
+          <td class="py-2.5 px-3 text-center"><button type="button" onclick="copyLoginEmail(decodeURIComponent('${encodeURIComponent(emp.name)}'))" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-xs font-semibold text-blue-700" title="${nameToLoginEmail(emp.name)}"><i class="fa-regular fa-copy mr-1"></i>계정주소 복사</button></td>
           <td class="py-2.5 px-3 text-center bg-amber-50/50">
             <label class="inline-flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" ${emp.isAdminRole ? 'checked' : ''} onchange="toggleEmpAdminRoleDirect(${idx}, this.checked)" class="rounded text-amber-600 w-4 h-4" />
-              <span class="text-[11px] font-bold ${emp.isAdminRole ? 'text-amber-700' : 'text-slate-400'}">${emp.isAdminRole ? '👑 관리자' : '일반'}</span>
+              <span class="text-xs font-bold ${emp.isAdminRole ? 'text-amber-700' : 'text-slate-400'}">${emp.isAdminRole ? '👑 관리자' : '일반'}</span>
             </label>
           </td>
           <td class="py-2.5 px-3 text-center">
             <label class="inline-flex items-center gap-1 cursor-pointer">
               <input type="checkbox" ${emp.leaveExempt ? 'checked' : ''} onchange="toggleEmpExemptDirect(${idx}, this.checked)" class="rounded text-slate-600 w-4 h-4" />
-              <span class="text-[11px] ${emp.leaveExempt ? 'font-bold text-slate-700' : 'text-slate-400'}">${emp.leaveExempt ? '제외' : '대상'}</span>
+              <span class="text-xs ${emp.leaveExempt ? 'font-bold text-slate-700' : 'text-slate-400'}">${emp.leaveExempt ? '제외' : '대상'}</span>
             </label>
           </td>
           <td class="py-2.5 px-3 text-center">
             <label class="inline-flex items-center gap-1 cursor-pointer">
               <input type="checkbox" ${emp.contractExempt ? 'checked' : ''} onchange="toggleEmpContractExemptDirect(${idx}, this.checked)" class="rounded text-slate-600 w-4 h-4" />
-              <span class="text-[11px] ${emp.contractExempt ? 'font-bold text-slate-700' : 'text-slate-400'}">${emp.contractExempt ? '제외' : '대상'}</span>
+              <span class="text-xs ${emp.contractExempt ? 'font-bold text-slate-700' : 'text-slate-400'}">${emp.contractExempt ? '제외' : '대상'}</span>
             </label>
           </td>
           <td class="py-2.5 px-3 text-center">
-            ${emp.resignDate ? `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[11px]">퇴사(${emp.resignDate})</span>` : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold text-[11px]">재직</span>`}
+            ${emp.resignDate ? `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-xs">퇴사(${emp.resignDate})</span>` : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold text-xs">재직</span>`}
           </td>
           <td class="py-2.5 px-3 text-center">
             <button onclick="openEmpModal(${idx})" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 rounded text-xs font-semibold mr-1">수정</button>
@@ -5462,7 +5574,7 @@
       if (!state.isAdmin) return;
       const target = state.employees[idx];
       if (!target) return;
-      if (!confirm(`'${target.name}' 직원을 삭제하시겠습니까?\n\n임직원 비상연락망, 생일자 목록, 근로계약 정보에서도 함께 삭제됩니다.\n(퇴사자는 삭제 대신 [수정]에서 퇴사일자 입력을 권장합니다)`)) return;
+      if (!confirm(`'${target.name}' 직원을 삭제하시겠습니까?\n\n연락처, 생일자 목록, 근로계약 정보에서도 함께 삭제됩니다.\n(퇴사자는 삭제 대신 [수정]에서 퇴사일자 입력을 권장합니다)`)) return;
       // 비상연락망 · 생일자 목록 · 근로계약에서 동일 직원 함께 삭제 (사번이 겹치는 임원이 있어 이름 기준으로 삭제)
       state.contacts = state.contacts.filter(c => c.name !== target.name);
       state.birthdays = state.birthdays.filter(b => b.name !== target.name);
@@ -5494,7 +5606,7 @@
     function refreshAllViews() {
       renderTodayCard();
       updateAdminUI();
-      renderMyInfoBanner();
+      renderMyLeaveSummary();
       renderHomeView();
       renderCalendarView();
       renderDashboardView();
@@ -5508,7 +5620,23 @@
       renderPartnerList(); // [외부 기관]
     }
 
+    // [모바일] 카드로 바뀌는 표: 칸마다 제목과 자리를 붙임
+    function watchCardTables() {
+      document.querySelectorAll(".m-cards").forEach(table => {
+        const heads = [...table.querySelectorAll("thead th")].map(th => ({ m: th.dataset.m, label: th.firstChild.textContent.trim() }));
+        const tbody = table.querySelector("tbody");
+        const apply = () => tbody.querySelectorAll("tr").forEach(tr => [...tr.children].forEach((td, i) => {
+          if (td.colSpan > 1) return;
+          td.dataset.label = heads[i].label;
+          if (heads[i].m) td.dataset.m = heads[i].m;
+        }));
+        new MutationObserver(apply).observe(tbody, { childList: true });
+        apply();
+      });
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
+      watchCardTables();
       loadLocalBackup(); // [보안] 예전 버전이 PC에 남긴 개인정보 삭제
       populateYearSelects();
       applySidebarState();

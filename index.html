@@ -35,6 +35,15 @@
     #leftSidebar { transition: width 0.22s ease, transform 0.22s ease; }
 
     /* ===== [조직도] ===== */
+    /* 조직도 한 장의 위(회사명·제목·비고)와 아래(영문 회사명·기준일) */
+    #orgCard { background: #f7f8fa; }
+    .org-frame { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 24px; color: #5d6672; font-size: 13px; }
+    #orgHead { padding: 28px 32px 0; }
+    #orgCompany { font-size: 14px; font-weight: 700; }
+    #orgHead h3 { font-size: 30px; font-weight: 700; line-height: 1.35; color: #1a2230; }
+    #orgNote { padding-bottom: 6px; }
+    #orgFoot { margin: 0 32px; padding: 14px 0 20px; border-top: 1px solid #dde2e8; }
+    #orgHead.hidden, #orgFoot.hidden { display: none; }
     .org-sheet { width: max-content; min-width: 100%; padding: 28px 24px 32px; color: #1a2230; }
     .org-col { display: flex; flex-direction: column; align-items: center; }
     .org-row { display: flex; justify-content: center; align-items: flex-start; }
@@ -43,7 +52,7 @@
     .org-fork { display: flex; width: 100%; }
     .org-fork > i { flex: 1; border-top: 1.5px solid transparent; }
     .org-fork > i.on { border-color: #c3cad3; }
-    .org-ceo { min-width: 180px; min-height: 60px; padding: 6px 16px; border-radius: 12px; background: #1e2b3a; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .org-ceo { min-width: 180px; height: 60px; padding: 0 16px; border-radius: 12px; background: #1e2b3a; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
     .org-ceo .org-title { font-size: 12px; color: #b8c2ce; }
     .org-ceo .org-dot { display: none; }
     .org-tops { display: flex; width: 100%; align-items: stretch; }
@@ -51,13 +60,10 @@
     .org-card { box-sizing: border-box; min-height: 60px; padding: 6px 4px; border-radius: 10px; background: #fff; border: 1px solid #dde2e8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; box-shadow: 0 1px 3px rgba(20, 30, 45, 0.06); text-align: center; }
     .org-card b, .org-ceo b { font-size: 15px; line-height: 1.3; }
     .org-card .org-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 5px; font-size: 12px; color: #5d6672; }
-    .org-card.is-leaving { border: 1px dashed #aab3be; box-shadow: none; }
+    .org-card.is-leaving { border: 1px dashed #aab3be; box-shadow: none; background: #fafbfc; }
+    .org-card.is-leaving b { color: #5d6672; }
     .org-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
     .org-leave { font-size: 11px; font-weight: 600; color: #a34530; background: #fbeae5; border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
-    .org-memo { font-size: 11px; line-height: 1.3; font-weight: 600; color: #3f5f8f; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
-    .org-ceo .org-memo { color: #b8c2ce; }
-    .org-line .org-memo { font-size: 12px; }
-    .org-box.head .org-memo { color: #b8c2ce; }
     .org-pill { box-sizing: border-box; min-height: 38px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; white-space: nowrap; }
     .org-pill.sub { min-height: 28px; padding: 2px 12px; background: #fff; border: 1.5px solid; font-size: 13px; line-height: 1.2; white-space: normal; text-align: center; overflow-wrap: anywhere; }
     /* 휴대폰 도표: 한 화면에 다 들어오게 촘촘히 */
@@ -67,7 +73,6 @@
     .org-sheet.compact .org-title { font-size: 11px; gap: 1px; }
     .org-sheet.compact .org-dot { display: none; }
     .org-sheet.compact .org-leave { font-size: 9px; padding: 0 1px; letter-spacing: -0.05em; }
-    .org-sheet.compact .org-memo { font-size: 9px; letter-spacing: -0.05em; }
     .org-sheet.compact .org-pill { min-height: 28px; padding: 0 2px; border-radius: 8px; font-size: 11px; line-height: 1.25; letter-spacing: -0.05em; white-space: normal; text-align: center; overflow-wrap: anywhere; }
     .org-sheet.compact .org-pill.sub { min-height: 22px; padding: 1px; border-width: 1px; font-size: 10px; }
     .org-sheet.compact .org-h { width: 8px; }
@@ -206,6 +211,10 @@
       /* 조직도: 부서 카드는 한 줄에 하나씩, 편집 단추는 크게 */
       .org-cards { padding: 12px; gap: 12px; }
       .org-box, .org-box.top, .org-box.wide { grid-column: 1 / -1; font-size: 16px; }
+      #orgHead { padding: 18px 16px 0; }
+      #orgHead h3 { font-size: 24px; }
+      #orgNote { padding-bottom: 0; }
+      #orgFoot { margin: 0 16px; padding: 12px 0 14px; font-size: 12px; }
       #orgViewTabs { width: 100%; }
       #orgSaveBtns { width: 100%; }
       #orgSaveBtns button { flex: 1; min-height: 44px; font-size: 14px; }
@@ -814,8 +823,7 @@
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div>
             <span class="text-xs font-semibold text-indigo-600 uppercase">ORGANIZATION</span>
-            <h2 class="text-lg font-bold text-slate-800 mt-0.5"><span id="orgCompany"></span> 조직도</h2>
-            <p id="orgMeta" class="text-xs text-slate-500 mt-1"></p>
+            <h2 class="text-lg font-bold text-slate-800 mt-0.5">조직도</h2>
           </div>
           <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto">
           <div id="orgViewTabs" class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
@@ -832,8 +840,13 @@
           </div>
         </div>
         <div id="orgNotice" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm leading-relaxed"></div>
-        <div id="orgCard" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div id="orgCard" class="rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div id="orgHead" class="org-frame">
+            <div><p id="orgCompany"></p><h3>조직도</h3></div>
+            <p id="orgNote"></p>
+          </div>
           <div id="orgChart" class="overflow-x-auto custom-scrollbar"></div>
+          <div id="orgFoot" class="org-frame"><span id="orgCompanyEn"></span><span id="orgDate"></span></div>
         </div>
         <div id="orgEditor" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 text-sm">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -3740,7 +3753,7 @@
     // ===================== [조직도] =====================
     // 이름이 들어가는 자료이므로 코드에 두지 않고 DB의 uanmedi_hr_portal/orgChart 에만 저장합니다.
     //   { company, companyEn, date, note, maxRows,
-    //     head:{ name:"대표", members:[{name,title,leaving,memo}] }, 맨 위 칸 (memo = 비고, 없을 수 있음)
+    //     head:{ name:"대표", members:[{name,title,leaving}] },     맨 위 칸
     //     tops:[{ name:"임원", color, members }],                   대표 옆 칸 (임원, 약사 등)
     //          이 칸의 사람은 도표 위치도 가짐: row(몇째 단, 0부터), col(음수면 대표 왼쪽, 양수면 오른쪽). 없으면 자동 배치
     //     depts:[{ name, color, members, subs:[{ name, members }] }] }
@@ -3764,7 +3777,6 @@
       const str = v => (v == null || typeof v === "object" ? "" : String(v));
       const people = (v, withPos) => normalizeFirebaseArray(v, []).map(m => ({
         name: str(m.name), title: str(m.title), leaving: Boolean(m.leaving),
-        ...(str(m.memo).trim() ? { memo: str(m.memo).trim() } : {}),
         ...(withPos && Number.isInteger(m.row) && Number.isInteger(m.col) ? { row: m.row, col: m.col } : {})
       }));
       const color = (c, fallback) => (Object.hasOwn(ORG_COLORS, c) ? c : fallback);
@@ -3843,8 +3855,11 @@
 
     function renderOrgChart() {
       const d = visibleOrgChart();
-      document.getElementById("orgCompany").textContent = d ? d.company : "유안메디";
-      document.getElementById("orgMeta").textContent = d ? [d.date, d.note].filter(Boolean).join("  |  ") : "";
+      [["orgCompany", "company"], ["orgNote", "note"], ["orgCompanyEn", "companyEn"], ["orgDate", "date"]].forEach(([id, key]) => {
+        document.getElementById(id).textContent = d ? d[key] : "";
+      });
+      document.getElementById("orgHead").classList.toggle("hidden", !d);
+      document.getElementById("orgFoot").classList.toggle("hidden", !d || !(d.companyEn || d.date));
       renderOrgNotice(d);
       const box = document.getElementById("orgChart");
       const mode = currentOrgView();
@@ -3893,7 +3908,6 @@
       return `<div class="${cls} ${m.leaving ? "is-leaving" : ""}" ${width ? `style="width:${width}px"` : ""}>
         <b>${escapeHtml(m.name)}</b>
         <span class="org-title">${dot ? `<span class="org-dot" style="background:${dot}"></span>` : ""}<span>${escapeHtml(m.title)}</span>${m.leaving ? '<span class="org-leave">퇴사예정</span>' : ""}</span>
-        ${m.memo ? `<span class="org-memo">${escapeHtml(m.memo)}</span>` : ""}
       </div>`;
     }
 
@@ -3975,6 +3989,8 @@
 
       // 휴대폰: 긴 부서 이름은 칸 폭 안에서 두 줄로, 높이는 모든 부서가 같게
       const pillH = d.depts.some(dp => dp.name.length > 4) ? 36 : 28;
+      const longSub = Math.max(0, ...d.depts.flatMap(dp => dp.subs.map(sb => sb.name.length)));
+      const subH = compact ? (longSub > 12 ? 46 : longSub > 5 ? 32 : 22) : 28;
       const pillFit = groups => (compact ? `max-width:${groups.reduce((a, g) => a + g.cols.length, 0) * colW - 3}px;min-height:${pillH}px;` : "");
       const deptHtml = d.depts.map((dp, i) => {
         const c = orgColor(dp.color);
@@ -3989,7 +4005,7 @@
           <div class="org-pill" style="min-width:${Math.min(cardW, 140)}px;${pillFit(groups)}background:${c.bg};color:${c.fg}">${escapeHtml(dp.name)}</div>
           <div class="org-row">${!labeled ? memberCols(groups[0]) : groups.map((g, gi) => `<div class="org-col">
             ${fork(gi, groups.length, 14)}
-            ${g.name ? `<div class="org-pill sub" style="max-width:${g.cols.length * colW - (compact ? 3 : 14)}px;border-color:${c.dot};color:${c.fg}">${escapeHtml(g.name)}</div>` : v(compact ? 18 : 24)}
+            ${g.name ? `<div class="org-pill sub" style="min-height:${subH}px;${!compact && g.name.length > 8 ? "padding:2px 4px;" : ""}max-width:${g.cols.length * colW - (compact ? 3 : 4)}px;border-color:${c.dot};color:${c.fg}">${escapeHtml(g.name)}</div>` : v(subH - 4)}
             ${memberCols(g)}
           </div>`).join("")}</div>
         </div>`;
@@ -4005,7 +4021,7 @@
 
     // [부서 카드] 대표 · 임원 · 약사 · 부서마다 카드 하나
     function orgCardsHtml(d) {
-      const line = m => `<div class="org-line"><b>${escapeHtml(m.name)}</b> ${escapeHtml(m.title)}${m.leaving ? ' <span class="org-leave">퇴사예정</span>' : ""}${m.memo ? ` <span class="org-memo">(${escapeHtml(m.memo)})</span>` : ""}</div>`;
+      const line = m => `<div class="org-line"><b>${escapeHtml(m.name)}</b> ${escapeHtml(m.title)}${m.leaving ? ' <span class="org-leave">퇴사예정</span>' : ""}</div>`;
       const title = (g, count, color) => `<h3 ${color ? `style="color:${color}"` : ""}>${escapeHtml(g.name)}<small>${count}명</small></h3>`;
       const box = (g, cls, body, count) => {
         const c = orgColor(g.color);
@@ -4045,19 +4061,6 @@
         return { text, bold: Number(cs.fontWeight) >= 600, size: parseFloat(cs.fontSize) * k, color: hexOf(cs.color) };
       };
       const hexOf = rgb => "#" + rgb.match(/\d+/g).slice(0, 3).map(n => Number(n).toString(16).padStart(2, "0")).join("");
-      // 화면에서 줄이 바뀐 자리 그대로 나눔 (이미지와 PPT는 자동 줄바꿈을 하지 않음)
-      const wrappedRuns = el => {
-        const node = el.firstChild, range = document.createRange(), lines = [];
-        let top = null;
-        [...node.data].reduce((at, ch) => {
-          range.setStart(node, at); range.setEnd(node, at + ch.length);
-          const r = range.getBoundingClientRect();
-          if (r.width && (top === null || r.top - top > 2)) { lines.push(""); top = r.top; }
-          if (lines.length) lines[lines.length - 1] += ch;
-          return at + ch.length;
-        }, 0);
-        return lines.map(t => [run(el, t.trim())]);
-      };
       const shapes = [];
       const LINE = "#b9c1cb";
 
@@ -4077,8 +4080,6 @@
           second.push(run(title, title.querySelector("span:not(.org-dot):not(.org-leave)").textContent));
           if (leave) second.push(run(leave, "  퇴사예정"));
           shape.paras = [[run(el.querySelector("b"), el.querySelector("b").textContent)], second];
-          const memo = el.querySelector(".org-memo");
-          if (memo) shape.paras.push(...wrappedRuns(memo));
         }
         shapes.push(shape);
       });
@@ -4090,22 +4091,18 @@
         if (!head) shapes.push({ x: r.x, y: r.y, w: r.w, h: 5 * k, fill: top });
         const text = (box, paras) => shapes.push({ ...rectOf(box), align: "left", valign: "top", pad: 0, paras });
         const lineRuns = l => {
-          const b = l.querySelector("b"), leave = l.querySelector(".org-leave"), memo = l.querySelector(".org-memo");
+          const b = l.querySelector("b"), leave = l.querySelector(".org-leave");
           const title = [...l.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
-          return [run(b, b.textContent), run(l, ` ${title}`), ...(leave ? [run(leave, "  퇴사예정")] : []), ...(memo ? [run(memo, ` ${memo.textContent}`)] : [])];
+          return [run(b, b.textContent), run(l, ` ${title}`), ...(leave ? [run(leave, "  퇴사예정")] : [])];
         };
         const h3 = el.querySelector("h3"), small = h3.querySelector("small");
         text(h3, [[run(h3, h3.firstChild.nodeType === 3 ? h3.firstChild.textContent : ""), run(small, `  ${small.textContent}`)]]);
         const body = h3.nextElementSibling;
         (body.matches(".org-subs") ? [...body.children] : [body]).forEach(g => {
-          const els = [...g.querySelectorAll(".org-line")], lines = els.map(lineRuns), h4 = g.querySelector("h4");
+          const lines = [...g.querySelectorAll(".org-line")].map(lineRuns), h4 = g.querySelector("h4");
           if (!lines.length && !h4) return;
-          // 임원처럼 옆으로 나열한 칸은 화면에서 같은 줄에 있는 사람끼리 이어 적음
-          const sameRow = i => i > 0 && Math.abs(els[i].offsetTop - els[i - 1].offsetTop) < 2;
-          const paras = !g.matches(".org-inline") ? lines : lines.reduce((out, l, i) => {
-            if (sameRow(i)) out[out.length - 1].push({ ...l[0], text: "      " }, ...l); else out.push([...l]);
-            return out;
-          }, []);
+          // 임원처럼 옆으로 나열한 칸은 한 줄로 이어 적음
+          const paras = g.matches(".org-inline") ? [lines.flatMap((l, i) => (i ? [{ ...l[0], text: "      " }, ...l] : l))] : lines;
           text(g, h4 ? [[run(h4, h4.textContent)], ...paras] : paras);
         });
       });
@@ -4328,7 +4325,7 @@
       const memberRow = (m, key, j, len) => {
         const path = `${key}.members.${j}`;
         return `<div class="org-mrow">
-          ${inp(`${path}.name`, m.name, "이름", "flex:1 1 84px", "orgNames")}${inp(`${path}.title`, m.title, "직책", "flex:1 1 60px")}${inp(`${path}.memo`, m.memo || "", "비고 (예: 겸직)", "flex:2 1 120px")}
+          ${inp(`${path}.name`, m.name, "이름", "flex:1 1 84px", "orgNames")}${inp(`${path}.title`, m.title, "직책", "flex:1 1 60px")}
           <select data-move="${key}|${j}" aria-label="소속" style="flex:2 1 110px">${places.map(([v, l]) => opt(v, l, key)).join("")}</select>
           <label class="inline-flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap"><input type="checkbox" data-path="${path}.leaving" ${m.leaving ? "checked" : ""} />퇴사예정</label>
           <span class="inline-flex gap-1 ml-auto">${btn(`mUp|${key}|${j}`, "▲", "위로", "", j === 0)}${btn(`mDown|${key}|${j}`, "▼", "아래로", "", j === len - 1)}${btn(`mDel|${key}|${j}`, "삭제", "이 사람 빼기", "del")}</span>
@@ -4339,7 +4336,7 @@
       document.getElementById("orgEditorBody").innerHTML = `
         <datalist id="orgNames">${state.employees.filter(e => !isResignedForOrg(e)).map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(empSubText(e))}</option>`).join("")}</datalist>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          ${[["company", "회사명"], ["date", "기준일"], ["note", "비고"]].map(([k, l]) => `<label class="flex flex-col gap-1 text-xs font-semibold text-slate-600">${l}${inp(k, d[k], l)}</label>`).join("")}
+          ${[["company", "회사명"], ["companyEn", "영문 회사명 (왼쪽 아래)"], ["date", "기준일 (오른쪽 아래)"], ["note", "비고 (오른쪽 위)"]].map(([k, l]) => `<label class="flex flex-col gap-1 text-xs font-semibold text-slate-600">${l}${inp(k, d[k], l)}</label>`).join("")}
           <label class="flex flex-col gap-1 text-xs font-semibold text-slate-600">도표에서 세로로 몇 명까지<select data-path="maxRows">${[1, 2, 3, 4, 5].map(n => opt(n, `${n}명`, d.maxRows)).join("")}</select></label>
         </div>
         <div class="space-y-3">

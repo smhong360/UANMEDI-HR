@@ -3799,6 +3799,8 @@
       return [...own, ...dp.subs];
     }
 
+    function isOrgPharmacist(e) { return /약사/.test(e.title); }
+
     function orgExecLevels(d) {
       return [...new Set(d.execs.map(e => e.level))].sort((a, b) => a - b).map(l => d.execs.filter(e => e.level === l));
     }
@@ -3852,9 +3854,15 @@
     // 휴대폰: 대표 → 임원 → 부서별 목록
     function orgListHtml(d) {
       const grid = (ms, dot) => `<div class="org-m-grid">${ms.map(m => orgCardHtml(m, dot)).join("")}</div>`;
+      // 약사는 임원이 아니므로 직책 이름으로 칸을 따로 둠
+      const sections = new Map();
+      orgExecLevels(d).flat().forEach(e => {
+        const title = isOrgPharmacist(e) ? e.title.trim() : "임원";
+        sections.set(title, [...(sections.get(title) || []), e]);
+      });
       return `<div class="org-sheet space-y-3">
         <div class="org-ceo"><b>${escapeHtml(d.ceo.name)}</b><span>${escapeHtml(d.ceo.title)}</span></div>
-        ${d.execs.length ? `<div class="org-m-sec"><div class="font-bold text-slate-700 mb-2">임원</div>${orgExecLevels(d).map(es => grid(es, "")).join('<div class="h-2"></div>')}</div>` : ""}
+        ${[...sections].map(([title, ms]) => `<div class="org-m-sec"><div class="font-bold text-slate-700 mb-2">${escapeHtml(title)}</div>${grid(ms, "")}</div>`).join("")}
         ${d.depts.map(dp => {
           const c = orgColor(dp.color);
           const count = orgGroups(dp).reduce((a, g) => a + g.members.length, 0);
@@ -3957,15 +3965,15 @@
           <label class="flex flex-col gap-1 text-xs font-semibold text-slate-600">세로로 몇 명까지 (PC 화면)<select data-path="maxRows">${[1, 2, 3, 4, 5].map(n => opt(n, `${n}명`, d.maxRows)).join("")}</select></label>
         </div>
         <div class="space-y-2">
-          <div class="font-bold text-slate-800">대표 · 임원</div>
+          <div class="font-bold text-slate-800">대표 · 임원 · 약사</div>
           <div class="org-mrow"><span class="w-12 text-xs text-slate-500">대표</span>${inp("ceo.name", d.ceo.name, "이름", "width:120px", "orgNames")}${inp("ceo.title", d.ceo.title, "직책", "width:120px")}</div>
           ${d.execs.map((e, i) => `<div class="org-mrow">
-            <span class="w-12 text-xs text-slate-500">임원 ${i + 1}</span>${inp(`execs.${i}.name`, e.name, "이름", "width:120px", "orgNames")}${inp(`execs.${i}.title`, e.title, "직책", "width:120px")}
+            <span class="w-12 text-xs text-slate-500">${isOrgPharmacist(e) ? "약사" : "임원"}</span>${inp(`execs.${i}.name`, e.name, "이름", "width:120px", "orgNames")}${inp(`execs.${i}.title`, e.title, "직책", "width:120px")}
             <select data-path="execs.${i}.side" aria-label="위치">${opt("L", "대표 왼쪽", e.side)}${opt("R", "대표 오른쪽", e.side)}</select>
             <select data-path="execs.${i}.level" aria-label="단계">${Array.from({ length: Math.max(4, e.level + 1) }, (_, l) => opt(l, `${l + 1}단계`, e.level)).join("")}</select>
-            ${btn(`eUp|${i}`, "▲", "앞으로", "", i === 0)}${btn(`eDown|${i}`, "▼", "뒤로", "", i === d.execs.length - 1)}${btn(`eDel|${i}`, "삭제", "임원 빼기", "del")}
+            ${btn(`eUp|${i}`, "▲", "앞으로", "", i === 0)}${btn(`eDown|${i}`, "▼", "뒤로", "", i === d.execs.length - 1)}${btn(`eDel|${i}`, "삭제", "이 사람 빼기", "del")}
           </div>`).join("")}
-          ${btn("eAdd", "+ 임원 추가", "임원 추가", "add")}
+          ${btn("eAdd", "+ 임원·약사 추가", "임원·약사 추가", "add")}
         </div>
         <div class="space-y-3">
           <div class="flex items-center justify-between"><div class="font-bold text-slate-800">부서 · 인원</div>${btn("dAdd", "+ 부서 추가", "부서 추가", "add")}</div>

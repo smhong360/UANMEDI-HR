@@ -336,6 +336,8 @@
 
         <button type="button" id="myLeaveBtn" onclick="openMyLeave()" class="no-partner px-3 py-1.5 rounded-lg text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-blue-500/50 transition whitespace-nowrap" title="내 연차 사용 기간과 사용 이력 보기"></button>
 
+        <button type="button" onclick="togglePush()" class="push-btn hidden px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition whitespace-nowrap" title="휴가 신청이 들어오면 이 기기로 알림 받기"></button>
+
         <button onclick="openMyPinChangeModal()" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition whitespace-nowrap" title="내 로그인 비밀번호 변경">
           <i class="fa-solid fa-key mr-1 text-blue-400"></i>내 비번변경
         </button>
@@ -421,6 +423,7 @@
       <div class="m-only flex-col gap-2 px-3 pt-3 text-sm">
         <button onclick="toggleLeftSidebar(); openMyLeave()" class="no-partner w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-clock-rotate-left w-4 mr-2 text-blue-400"></i>내 연차</button>
         <button onclick="toggleLeftSidebar(); openMyPinChangeModal()" class="w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-key w-4 mr-2 text-blue-400"></i>내 비번변경</button>
+        <button type="button" onclick="toggleLeftSidebar(); togglePush()" class="push-btn hidden w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"></button>
         <button id="installAppBtn" onclick="toggleLeftSidebar(); installApp()" class="w-full px-3.5 py-3 rounded-xl bg-slate-800 text-left font-semibold"><i class="fa-solid fa-mobile-screen-button w-4 mr-2 text-blue-400"></i>앱으로 설치</button>
         <button onclick="toggleLeftSidebar(); logoutAndOpenLoginModal()" class="w-full px-3.5 py-3 rounded-xl bg-blue-600 text-left font-bold"><i class="fa-solid fa-right-from-bracket w-4 mr-2"></i>계정전환 / 로그아웃</button>
       </div>
@@ -2079,6 +2082,13 @@
       else if (!canOpenTab(tab)) switchTab("calendar"); // 권한에 없는 화면이면 볼 수 있는 화면으로 이동
       refreshAllViews();
       if (!wasLoggedIn) scrollCalendarToToday();
+      if (!wasLoggedIn) {
+        syncPushOnLogin();
+        if (location.hash === "#approve") { // 알림을 눌러 새로 연 경우
+          history.replaceState(null, "", location.pathname);
+          openApproveFromPush();
+        }
+      }
       if (!wasLoggedIn) notifyContractAlertsOnce(); // [근로계약] 관리자 로그인 시 1회 알림
     }
 
@@ -2172,8 +2182,9 @@
         }
       }
       if (!Object.keys(updates).length) return;
+      const hasNewRequest = Object.entries(next.leaves).some(([k, l]) => !lastSaved.leaves[k] && l.status === "승인대기");
       lastSaved = next; // 바로 이어서 저장해도 같은 내용을 다시 보내지 않음
-      dbRef.update(updates).catch(err => {
+      dbRef.update(updates).then(() => { if (hasNewRequest) pingPush(); }).catch(err => {
         console.error("Firebase 쓰기 오류:", err);
         alert("저장되지 않았습니다. 그 사이 내용이 바뀌었거나 권한이 없을 수 있습니다.\n화면을 확인하고 다시 시도하고, 계속되면 관리자에게 문의하세요.");
         queueApply();
@@ -2299,6 +2310,7 @@
     }
 
     function logoutAndOpenLoginModal() {
+      forgetPush(); // 로그아웃한 기기로는 휴가 신청 알림을 보내지 않음
       auth.signOut(); // 로그아웃되면 handleAuthChange 가 화면 정보를 비우고 로그인 창을 띄움
     }
 
@@ -2375,6 +2387,103 @@
       const modal = document.getElementById("installModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
+    }
+
+    // ===== [휴가 신청 알림] 관리자 기기로 앱 알림. 보내는 쪽은 구글 Apps Script =====
+    const PUSH_URL = ""; // Apps Script 웹 앱 주소 (비어 있으면 알림 기능 전체가 꺼짐)
+    const PUSH_KEY = "uanmedi_push"; // 이 기기의 알림 등록 정보 { key: 계정, token: 기기 번호, at: 등록 시각 }
+    let pushBusy = false;
+
+    function pushSaved() {
+      try { return JSON.parse(localStorage.getItem(PUSH_KEY)); } catch (err) { return null; }
+    }
+    function pushOn() {
+      const p = pushSaved();
+      return Boolean(p && p.key === accountKey(auth.currentUser) && window.Notification && Notification.permission === "granted");
+    }
+    function renderPushButtons() {
+      const on = pushOn();
+      document.querySelectorAll(".push-btn").forEach(b => {
+        b.classList.toggle("hidden", !PUSH_URL || !state.isAdmin);
+        b.disabled = pushBusy;
+        b.innerHTML = `<i class="fa-solid ${on ? "fa-bell text-amber-400" : "fa-bell-slash text-slate-400"} w-4 mr-2"></i>${pushBusy ? "알림 설정 중..." : on ? "휴가 신청 알림 켜짐" : "휴가 신청 알림 켜기"}`;
+      });
+    }
+    async function callPush(body) {
+      const res = await fetch(PUSH_URL, { method: "POST", body: JSON.stringify(body) }); // text/plain 으로 보내야 Apps Script가 받음
+      return res.json();
+    }
+    // 새 신청이 저장된 뒤 확인만 요청. 신청 내용은 보내지 않고, 실패해도 10분 안에 예약 확인이 챙김
+    function pingPush() {
+      if (PUSH_URL) fetch(PUSH_URL, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ action: "ping" }) }).catch(err => console.warn(err));
+    }
+    async function pushToken() {
+      if (!firebase.messaging) await new Promise((ok, fail) => {
+        const s = document.createElement("script");
+        s.src = "https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js";
+        s.onload = ok;
+        s.onerror = () => fail(new Error("messaging load"));
+        document.head.appendChild(s);
+      });
+      return firebase.messaging().getToken({ serviceWorkerRegistration: await navigator.serviceWorker.ready });
+    }
+    async function registerPush(test) {
+      const user = auth.currentUser;
+      const token = await pushToken();
+      const r = await callPush({ action: "register", idToken: await user.getIdToken(), token, test });
+      if (!r.ok) throw new Error(r.error || "register");
+      if (auth.currentUser !== user) return;
+      localStorage.setItem(PUSH_KEY, JSON.stringify({ key: accountKey(user), token, at: Date.now() }));
+    }
+    function forgetPush() {
+      const p = pushSaved();
+      if (!p) return;
+      localStorage.removeItem(PUSH_KEY);
+      if (PUSH_URL) fetch(PUSH_URL, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ action: "unregister", token: p.token }) }).catch(err => console.warn(err));
+    }
+    async function togglePush() {
+      if (!state.isAdmin || pushBusy) return;
+      if (pushOn()) {
+        if (confirm("이 기기에서 휴가 신청 알림을 끌까요?")) { forgetPush(); renderPushButtons(); }
+        return;
+      }
+      const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      if (ios && !isInstalledApp()) {
+        alert("아이폰은 홈 화면에 추가한 앱에서만 알림을 받을 수 있습니다.\n먼저 [앱으로 설치] 안내대로 홈 화면에 추가하고, 그 아이콘으로 열어 다시 눌러주세요.");
+        return;
+      }
+      if (!("Notification" in window) || !("PushManager" in window) || !("serviceWorker" in navigator)) {
+        alert(ios ? "이 아이폰에서는 알림을 받을 수 없습니다. iOS 16.4 이상으로 업데이트해주세요." : "이 브라우저에서는 알림을 받을 수 없습니다. 크롬이나 엣지에서 열어주세요.");
+        return;
+      }
+      pushBusy = true;
+      renderPushButtons();
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") {
+          alert("알림이 차단되어 있습니다.\n휴대폰이나 브라우저 설정에서 이 사이트의 알림을 허용한 뒤 다시 눌러주세요.");
+          return;
+        }
+        await registerPush(true);
+        alert("알림을 켰습니다. 잠시 뒤 확인용 알림이 한 번 옵니다.\n받을 기기마다 한 번씩 켜주세요.");
+      } catch (err) {
+        console.error("알림 등록 오류:", err);
+        alert("알림을 켜지 못했습니다. 잠시 뒤 다시 시도해주세요.\n(" + (err.code || err.message) + ")");
+      } finally {
+        pushBusy = false;
+        renderPushButtons();
+      }
+    }
+    // 로그인할 때: 다른 계정이 켜 둔 알림은 끄고, 내 알림은 일주일마다 등록을 새로 함 (기기 번호가 바뀔 수 있음)
+    function syncPushOnLogin() {
+      const p = pushSaved();
+      if (!p) return;
+      if (!state.isAdmin || p.key !== accountKey(auth.currentUser)) forgetPush();
+      else if (PUSH_URL && pushOn() && Date.now() - p.at > 7 * 86400000) registerPush(false).catch(err => console.warn(err));
+      renderPushButtons();
+    }
+    function openApproveFromPush() {
+      if (state.isAdmin) switchTab("request", "approve");
     }
 
     function closeInstallModal() {
@@ -2486,6 +2595,7 @@
       const headerBadge = document.getElementById("headerUserBadge");
       const adminSidebar = document.getElementById("adminSidebarSection");
       const hint = document.getElementById("adminApproveHint");
+      renderPushButtons();
       document.querySelectorAll("[data-leave-title]").forEach(el => { el.textContent = state.isAdmin ? "연차 현황" : "내 연차"; });
       document.getElementById("mobileUserName").textContent = state.currentUser ? `${state.currentUser}` : "";
 
@@ -5720,6 +5830,7 @@
       refreshAllViews();
       auth.onAuthStateChanged(handleAuthChange);
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(err => console.warn(err)); // [앱 설치]
+      if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "open-approve") openApproveFromPush(); });
     });
   </script>
 </body>

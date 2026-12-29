@@ -2390,7 +2390,7 @@
     }
 
     // ===== [휴가 신청 알림] 관리자 기기로 앱 알림. 보내는 쪽은 구글 Apps Script =====
-    const PUSH_URL = ""; // Apps Script 웹 앱 주소 (비어 있으면 알림 기능 전체가 꺼짐)
+    const PUSH_URL = "https://script.google.com/macros/s/AKfycbysqJAq8zwHFrItUnx4QisjqzV768iV3VlInjK2kHjYwy4ejPtxSGbgDrqHdZ0BdeW-/exec"; // Apps Script 웹 앱 주소 (비우면 알림 기능 전체가 꺼짐)
     const PUSH_KEY = "uanmedi_push"; // 이 기기의 알림 등록 정보 { key: 계정, token: 기기 번호, at: 등록 시각 }
     let pushBusy = false;
 

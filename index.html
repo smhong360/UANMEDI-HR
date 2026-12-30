@@ -935,7 +935,8 @@
         <div class="bg-amber-50 border border-amber-200 p-5 rounded-xl flex flex-wrap items-center justify-between gap-4">
           <div>
             <div class="flex items-center gap-1"><h2 class="text-lg font-bold text-slate-900 mt-0.5">노무법인 매월 제출용 근태·연차 정산표</h2><button type="button" onclick="toggleHelp(this)" aria-expanded="false" aria-controls="helpLabor" aria-label="설명 보기" class="help-btn"><i>?</i></button></div>
-            <p id="helpLabor" class="hidden text-xs text-slate-600 mt-1 allow-wrap">연차관리 제외 대상(대표이사·임원·약사 등)은 자동 제외되며, 입사기념일 주기별 연차 초기화가 자동 반영됩니다.</p>
+            <p id="helpLabor" class="hidden text-xs text-slate-600 mt-1 allow-wrap">연차관리 제외 대상(대표이사·임원·약사 등)은 자동 제외되며, 입사기념일 주기별 연차 초기화가 자동 반영됩니다. 다음 달 생일자는 그 달에 재직 중인 직원 전체(임원·약사 포함)이며, 태어난 연도는 표시하지 않습니다.</p>
+            <p id="laborBaseDate" class="text-sm font-semibold text-amber-800 mt-1"></p>
           </div>
           <div id="laborTools" class="flex items-center gap-2">
             <select id="laborYear" onchange="renderLaborView()" class="px-3 py-2 rounded-lg border border-amber-300 font-bold bg-white text-sm"></select>
@@ -974,6 +975,21 @@
               <tbody id="laborTableBody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden max-w-3xl">
+          <h3 id="laborBdayTitle" class="px-4 py-3 bg-amber-50 border-b border-amber-200 text-base font-bold text-slate-900"></h3>
+          <table class="m-cards w-full text-xs sm:text-sm text-left border-collapse">
+            <thead class="bg-slate-800 text-white text-xs">
+              <tr>
+                <th data-m="side" class="py-3 px-4">생일</th>
+                <th data-m="title" class="py-3 px-4">성함</th>
+                <th class="py-3 px-4">부서</th>
+                <th class="py-3 px-4">직함</th>
+              </tr>
+            </thead>
+            <tbody id="laborBdayBody" class="divide-y divide-slate-200"></tbody>
+          </table>
         </div>
       </section>
 
@@ -2082,6 +2098,7 @@
       else if (!canOpenTab(tab)) switchTab("calendar"); // 권한에 없는 화면이면 볼 수 있는 화면으로 이동
       refreshAllViews();
       if (!wasLoggedIn) scrollCalendarToToday();
+      if (!wasLoggedIn && state.isAdmin) syncPartnerBirthdays();
       if (!wasLoggedIn) {
         syncPushOnLogin();
         if (location.hash === "#approve") { // 알림을 눌러 새로 연 경우
@@ -2141,9 +2158,30 @@
           "partner/employees": employees.filter(e => !e.leaveExempt)
             .map(e => ({ id: e.id || "", name: e.name, dept: e.dept || "", role: e.role || "", joinDate: e.joinDate || "", resignDate: e.resignDate || "" })),
           "partner/holidays": copy(state.holidays),
-          "partner/leaves": partnerLeaves
+          "partner/leaves": partnerLeaves,
+          "partner/birthdays": partnerBirthdays()
         }
       };
+    }
+
+    // [노무법인 제출] 생일자 목록. 태어난 연도는 빼고, 재직 여부를 달마다 따질 수 있게 입·퇴사일을 붙임
+    // (칸 이름은 서버가 돌려주는 순서와 같게 알파벳순으로 둠. 아래 비교에 필요)
+    function partnerBirthdays() {
+      return state.birthdays.map(b => {
+        const same = state.employees.filter(e => e.name === b.name);
+        const e = same.find(x => !x.resignDate) || same[0] || {};
+        return { date: b.date || "", dept: e.dept || b.dept || "", joinDate: e.joinDate || "", name: b.name || "", resignDate: e.resignDate || "", role: e.role || b.role || "" };
+      });
+    }
+
+    // 외부 기관용 생일자가 아직 없거나 옛 내용이면 관리자가 접속할 때 한 번 맞춤
+    function syncPartnerBirthdays() {
+      const ref = dbRef.child("partner/birthdays");
+      ref.once("value").then(snap => {
+        if (!state.isAdmin || !lastSaved) return;
+        const now = lastSaved.blocks["partner/birthdays"];
+        if (JSON.stringify(normalizeFirebaseArray(snap.val(), [])) !== JSON.stringify(now)) return dbRef.update({ "partner/birthdays": now });
+      }).catch(err => console.error("외부 기관용 생일자 갱신 오류:", err));
     }
 
     // ===== [권한 분리] 저장: 바뀐 부분만 보냄. 다른 사람이 저장한 내용을 덮어쓰지 않음 =====
@@ -4365,6 +4403,9 @@
         return true;
       });
 
+      document.getElementById("laborBaseDate").textContent = `${y}년 ${m}월 ${Number(monthEnd.slice(8))}일(말일) 기준`;
+      renderLaborBirthdays(y, m);
+
       const tbody = document.getElementById("laborTableBody");
       tbody.innerHTML = activeForMonth.map(emp => {
         const effStart = emp.joinDate > monthStart ? emp.joinDate : monthStart;
@@ -4400,13 +4441,32 @@
       }).join("");
     }
 
+    // 다음 달 생일자: 그 달에 하루라도 재직하는 사람만, 날짜순
+    function renderLaborBirthdays(y, m) {
+      const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+      const mm = String(nm).padStart(2, "0");
+      const start = `${ny}-${mm}-01`, end = getMonthEndStr(ny, nm);
+      const list = (state.isPartner ? state.birthdays : partnerBirthdays())
+        .filter(b => String(b.date).startsWith(mm + "-") && !(b.joinDate && b.joinDate > end) && !(b.resignDate && b.resignDate < start))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      document.getElementById("laborBdayTitle").textContent = `${ny}년 ${nm}월 생일자 (${list.length}명)`;
+      document.getElementById("laborBdayBody").innerHTML = list.map(b => `<tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-semibold text-rose-600">${nm}월 ${Number(b.date.slice(3))}일</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(b.name)}</td>
+          <td class="py-3 px-4">${escapeHtml(b.dept)}</td>
+          <td class="py-3 px-4">${escapeHtml(b.role)}</td>
+        </tr>`).join("") || `<tr><td colspan="4" class="py-4 px-4 text-slate-500">생일자가 없습니다.</td></tr>`;
+    }
+
     // 화면의 표를 색상·글꼴까지 그대로 옮긴 엑셀(.xlsx) 파일로 저장. 외부 도구 없이 만들어 자료가 밖으로 나가지 않음
     function exportLaborExcel() {
       const y = document.getElementById("laborYear").value;
       const m = document.getElementById("laborMonth").value;
-      const heads = Array.from(document.querySelectorAll("#view-labor thead th")).map(th => th.textContent.trim());
-      const rows = Array.from(document.querySelectorAll("#laborTableBody tr")).map(tr => Array.from(tr.cells).map(td => td.textContent.trim()));
-      const blob = new Blob([buildLaborXlsx(`노무법인 매월 제출용 근태·연차 정산표 (${y}년 ${m}월)`, `${y}년 ${m}월`, heads, rows)],
+      const heads = Array.from(document.getElementById("laborTableBody").closest("table").querySelectorAll("th")).map(th => th.textContent.trim());
+      const cells = id => Array.from(document.getElementById(id).rows).map(tr => Array.from(tr.cells).map(td => td.textContent.trim()));
+      const rows = cells("laborTableBody");
+      const bday = { title: document.getElementById("laborBdayTitle").textContent, heads: ["생일", "성함", "부서", "직함"], rows: cells("laborBdayBody") };
+      const blob = new Blob([buildLaborXlsx(`노무법인 매월 제출용 근태·연차 정산표 (${document.getElementById("laborBaseDate").textContent})`, `${y}년 ${m}월`, heads, rows, bday)],
         { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -4415,7 +4475,7 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     }
 
-    function buildLaborXlsx(title, sheetName, heads, rows) {
+    function buildLaborXlsx(title, sheetName, heads, rows, bday) {
       const esc = s => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
       const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
@@ -4431,11 +4491,11 @@
       const xfs = [];
       const style = (font, fill, border, align, fmt = 0) => xfs.push(`<xf numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${align}" vertical="center"${align === "general" ? "" : ' indent="1"'}${align === "left" ? ' wrapText="1"' : ""}/></xf>`) - 1;
       const DATE = 164, DAYS = 165;
-      style(0, 0, 0, "general");
       const S = {
+        plain: style(0, 0, 0, "general"),
         title: style(1, 2, 1, "left"), head: style(2, 3, 0, "left"), headNum: style(2, 3, 0, "right"), headWork: style(2, 4, 0, "right"),
         text: style(0, 0, 2, "left"), name: style(3, 0, 2, "left"), date: style(0, 0, 2, "left", DATE), num: style(3, 0, 2, "right", DAYS),
-        used: style(4, 0, 2, "right", DAYS), work: style(3, 5, 2, "right", DAYS), remain: style(5, 0, 2, "right", DAYS), minus: style(6, 0, 2, "right", DAYS), note: style(7, 0, 2, "left")
+        used: style(4, 0, 2, "right", DAYS), work: style(3, 5, 2, "right", DAYS), remain: style(5, 0, 2, "right", DAYS), minus: style(6, 0, 2, "right", DAYS), note: style(7, 0, 2, "left"), bday: style(6, 0, 2, "left")
       };
       const colStyle = [S.text, S.name, S.text, S.text, S.date, S.num, S.used, S.work, S.remain, S.note];
       const styles = `${head}<styleSheet ${NS}><numFmts count="2"><numFmt numFmtId="${DATE}" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="${DAYS}" formatCode="General&quot;일&quot;"/></numFmts>`
@@ -4459,14 +4519,19 @@
       };
       const wide = s => Array.from(s).reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 2 : 1), 0); // 한글은 두 칸 폭
       const widths = heads.map((h, c) => Math.min(c === 9 ? 60 : 30, Math.max(11, wide(h) + 5, ...rows.map(r => wide(r[c] || "") + 5))));
-      const last = rows.length + 2;
+      // 정산표 아래 한 줄을 띄우고 다음 달 생일자
+      const top = rows.length + 4, last = top + 1 + bday.rows.length;
+      const bdayStyle = [S.bday, S.name, S.text, S.text];
+      const bdayRows = `<row r="${top}" ht="30" customHeight="1">${bday.heads.map((h, c) => c ? `<c r="${"ABCD"[c]}${top}" s="${S.title}"/>` : text("A" + top, S.title, bday.title)).join("")}</row>`
+        + `<row r="${top + 1}" ht="27" customHeight="1">${bday.heads.map((h, c) => text("ABCD"[c] + (top + 1), S.head, h)).join("")}</row>`
+        + bday.rows.map((r, i) => `<row r="${top + 2 + i}" ht="24" customHeight="1">${r.length === 1 ? text("A" + (top + 2 + i), S.plain, r[0]) : r.map((v, c) => text("ABCD"[c] + (top + 2 + i), bdayStyle[c], v)).join("")}</row>`).join("");
       const sheet = `${head}<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:J${last}"/>`
         + `<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/></sheetView></sheetViews>`
         + `<sheetFormatPr defaultRowHeight="24"/><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>`
         + `<row r="1" ht="36" customHeight="1">${heads.map((h, c) => c ? `<c r="${"ABCDEFGHIJ"[c]}1" s="${S.title}"/>` : text("A1", S.title, title)).join("")}</row>`
         + `<row r="2" ht="27" customHeight="1">${heads.map((h, c) => text("ABCDEFGHIJ"[c] + "2", c === 7 ? S.headWork : c >= 5 && c <= 8 ? S.headNum : S.head, h)).join("")}</row>`
         + rows.map((r, i) => `<row r="${i + 3}" ht="${Math.max(24, 9 + 15 * Math.max(...r.map((v, c) => Math.ceil(wide(v) / (widths[c] - 4)))))}" customHeight="1">${r.map((v, c) => cell(v, c, i + 3)).join("")}</row>`).join("")
-        + `</sheetData><mergeCells count="1"><mergeCell ref="A1:J1"/></mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+        + `${bdayRows}</sheetData><mergeCells count="2"><mergeCell ref="A1:J1"/><mergeCell ref="A${top}:D${top}"/></mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 
       return zipStore([
         ["[Content_Types].xml", `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],

@@ -945,8 +945,8 @@
               <option value="7">7월</option><option value="8">8월</option><option value="9">9월</option>
               <option value="10" selected>10월</option><option value="11">11월</option><option value="12">12월</option>
             </select>
-            <button onclick="exportLaborCSV()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg shadow flex items-center gap-1.5">
-              <i class="fa-solid fa-download"></i>CSV(엑셀) 다운로드
+            <button onclick="exportLaborExcel()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg shadow flex items-center gap-1.5">
+              <i class="fa-solid fa-download"></i>엑셀 다운로드
             </button>
             <button onclick="window.print()" class="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-lg">
               <i class="fa-solid fa-print mr-1"></i>인쇄/PDF
@@ -4400,22 +4400,105 @@
       }).join("");
     }
 
-    function exportLaborCSV() {
+    // 화면의 표를 색상·글꼴까지 그대로 옮긴 엑셀(.xlsx) 파일로 저장. 외부 도구 없이 만들어 자료가 밖으로 나가지 않음
+    function exportLaborExcel() {
       const y = document.getElementById("laborYear").value;
       const m = document.getElementById("laborMonth").value;
-      const rows = [["사번", "성함", "부서", "직함", "입사일자", "당월 총 소정근로일수", "당월 사용연차", "당월 실근무일수", "당월 말 잔여연차", "비고"]];
-      const trs = document.querySelectorAll("#laborTableBody tr");
-      trs.forEach(tr => {
-        const cols = Array.from(tr.querySelectorAll("td")).map(td => `"${td.innerText.replace(/일$/,'').trim()}"`);
-        rows.push(cols);
-      });
-      const csvContent = "﻿" + rows.map(r => r.join(",")).join("\n");
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
+      const heads = Array.from(document.querySelectorAll("#view-labor thead th")).map(th => th.textContent.trim());
+      const rows = Array.from(document.querySelectorAll("#laborTableBody tr")).map(tr => Array.from(tr.cells).map(td => td.textContent.trim()));
+      const blob = new Blob([buildLaborXlsx(`노무법인 매월 제출용 근태·연차 정산표 (${y}년 ${m}월)`, `${y}년 ${m}월`, heads, rows)],
+        { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `유안메디_노무법인제출_${y}년_${m}월.csv`;
+      a.href = URL.createObjectURL(blob);
+      a.download = `유안메디_노무법인제출_${y}년_${m}월.xlsx`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+
+    function buildLaborXlsx(title, sheetName, heads, rows) {
+      const esc = s => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+      const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+      const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+      // 서식: 화면의 색상과 같은 값
+      const fonts = [["0F172A"], ["0F172A", 1, 14], ["FFFFFF", 1], ["0F172A", 1], ["2563EB", 1], ["047857", 1], ["E11D48", 1], ["64748B", 0, 9]]
+        .map(([color, bold, size]) => `<font>${bold ? "<b/>" : ""}<sz val="${size || 10}"/><color rgb="FF${color}"/><name val="맑은 고딕"/><family val="2"/><charset val="129"/></font>`);
+      const fills = ["FFFBEB", "1E293B", "1E3A8A", "F5FAFF"].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`);
+      const line = (tag, c) => `<${tag} style="thin"><color rgb="FF${c}"/></${tag}>`;
+      const box = c => `<border>${line("left", c)}${line("right", c)}${line("top", c)}${line("bottom", c)}<diagonal/></border>`;
+      const borders = ["<border><left/><right/><top/><bottom/><diagonal/></border>", box("FDE68A"), `<border><left/><right/><top/>${line("bottom", "E2E8F0")}<diagonal/></border>`];
+      const xfs = [];
+      const style = (font, fill, border, align, fmt = 0) => xfs.push(`<xf numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${align}" vertical="center"${align === "general" ? "" : ' indent="1"'}${align === "left" ? ' wrapText="1"' : ""}/></xf>`) - 1;
+      const DATE = 164, DAYS = 165;
+      style(0, 0, 0, "general");
+      const S = {
+        title: style(1, 2, 1, "left"), head: style(2, 3, 0, "left"), headNum: style(2, 3, 0, "right"), headWork: style(2, 4, 0, "right"),
+        text: style(0, 0, 2, "left"), name: style(3, 0, 2, "left"), date: style(0, 0, 2, "left", DATE), num: style(3, 0, 2, "right", DAYS),
+        used: style(4, 0, 2, "right", DAYS), work: style(3, 5, 2, "right", DAYS), remain: style(5, 0, 2, "right", DAYS), minus: style(6, 0, 2, "right", DAYS), note: style(7, 0, 2, "left")
+      };
+      const colStyle = [S.text, S.name, S.text, S.text, S.date, S.num, S.used, S.work, S.remain, S.note];
+      const styles = `${head}<styleSheet ${NS}><numFmts count="2"><numFmt numFmtId="${DATE}" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="${DAYS}" formatCode="General&quot;일&quot;"/></numFmts>`
+        + `<fonts count="${fonts.length}">${fonts.join("")}</fonts>`
+        + `<fills count="${fills.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.join("")}</fills>`
+        + `<borders count="${borders.length}">${borders.join("")}</borders>`
+        + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs>`
+        + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+
+      // 칸: 일수는 숫자, 입사일자는 날짜로 넣어 엑셀에서 계산·정렬할 수 있게 함
+      const text = (ref, s, v) => `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+      const cell = (v, c, r) => {
+        const ref = "ABCDEFGHIJ"[c] + r;
+        if (c >= 5 && c <= 8) {
+          const n = Number(v.replace(/일$/, ""));
+          if (v && Number.isFinite(n)) return `<c r="${ref}" s="${c === 8 && n < 0 ? S.minus : colStyle[c]}"><v>${n}</v></c>`;
+        }
+        const d = c === 4 && /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+        if (d) return `<c r="${ref}" s="${S.date}"><v>${Date.UTC(d[1], d[2] - 1, d[3]) / 86400000 + 25569}</v></c>`;
+        return text(ref, colStyle[c], v);
+      };
+      const wide = s => Array.from(s).reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 2 : 1), 0); // 한글은 두 칸 폭
+      const widths = heads.map((h, c) => Math.min(c === 9 ? 60 : 30, Math.max(11, wide(h) + 5, ...rows.map(r => wide(r[c] || "") + 5))));
+      const last = rows.length + 2;
+      const sheet = `${head}<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:J${last}"/>`
+        + `<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/></sheetView></sheetViews>`
+        + `<sheetFormatPr defaultRowHeight="24"/><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>`
+        + `<row r="1" ht="36" customHeight="1">${heads.map((h, c) => c ? `<c r="${"ABCDEFGHIJ"[c]}1" s="${S.title}"/>` : text("A1", S.title, title)).join("")}</row>`
+        + `<row r="2" ht="27" customHeight="1">${heads.map((h, c) => text("ABCDEFGHIJ"[c] + "2", c === 7 ? S.headWork : c >= 5 && c <= 8 ? S.headNum : S.head, h)).join("")}</row>`
+        + rows.map((r, i) => `<row r="${i + 3}" ht="${Math.max(24, 9 + 15 * Math.max(...r.map((v, c) => Math.ceil(wide(v) / (widths[c] - 4)))))}" customHeight="1">${r.map((v, c) => cell(v, c, i + 3)).join("")}</row>`).join("")
+        + `</sheetData><mergeCells count="1"><mergeCell ref="A1:J1"/></mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+
+      return zipStore([
+        ["[Content_Types].xml", `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+        ["_rels/.rels", `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+        ["xl/workbook.xml", `${head}<workbook ${NS} xmlns:r="${REL}"><sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${esc(sheetName)}'!$1:$2</definedName></definedNames></workbook>`],
+        ["xl/_rels/workbook.xml.rels", `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/></Relationships>`],
+        ["xl/styles.xml", styles],
+        ["xl/worksheets/sheet1.xml", sheet]
+      ]);
+    }
+
+    // 여러 파일을 압축 없이 zip 한 개로 묶음 (xlsx는 zip 형식)
+    function zipStore(files) {
+      const enc = new TextEncoder(), parts = [], dir = [];
+      const crcOf = bytes => {
+        let c = -1;
+        for (const b of bytes) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xEDB88320 : 0); }
+        return (c ^ -1) >>> 0;
+      };
+      const le = list => Uint8Array.from(list.flatMap(([v, n]) => Array.from({ length: n }, (_, i) => (v >>> (8 * i)) & 255)));
+      const size = list => list.reduce((n, p) => n + p.length, 0);
+      files.forEach(([name, body]) => {
+        const nm = enc.encode(name), data = enc.encode(body), at = size(parts);
+        const meta = [[20, 2], [0, 2], [0, 2], [0, 2], [0x21, 2], [crcOf(data), 4], [data.length, 4], [data.length, 4], [nm.length, 2], [0, 2]];
+        parts.push(le([[0x04034b50, 4], ...meta]), nm, data);
+        dir.push(le([[0x02014b50, 4], [20, 2], ...meta, [0, 2], [0, 2], [0, 2], [0, 4], [at, 4]]), nm);
+      });
+      const end = le([[0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [size(dir), 4], [size(parts), 4], [0, 2]]);
+      const out = new Uint8Array(size(parts) + size(dir) + end.length);
+      let pos = 0;
+      [...parts, ...dir, end].forEach(p => { out.set(p, pos); pos += p.length; });
+      return out;
     }
 
     // ===================== [조직도] =====================
